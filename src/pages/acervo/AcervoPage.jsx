@@ -931,7 +931,7 @@ export default function AcervoPage() {
               Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego, crias dos bastidores</strong> e&nbsp;geminianas.
             </p>
             <p>
-              <strong>Há mais de 6 anos</strong> a gente trabalha com tráfego e estratégia pra negócio local, prestadora de serviço, infoproduto e e-commerce. Nesses anos, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido. O acervo une a nossa expertise num lugar só.
+              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadores de serviço, infoprodutores e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido. O acervo une a nossa expertise num lugar só, pra você aproveitar o que levamos anos pra aprender.
             </p>
             <p>
               Nós nos conhecemos em 2024, dentro do Subido Pro, e logo descobrimos que <strong>quase fomos separadas na maternidade</strong>: uma nasceu no dia 28 e a outra no dia 29 de maio de 1995. Desde então, a amizade só cresceu, e o sonho de criar algo juntas também. Desse sonho nasceu o acervo.
