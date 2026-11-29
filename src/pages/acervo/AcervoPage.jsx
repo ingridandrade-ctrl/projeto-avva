@@ -292,6 +292,25 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest 
 
 // Miniatura do "Fazer a minha versão": os mesmos passos e opções do painel
 // real, pra pessoa ver o que vai encontrar lá dentro
+// Mock do filtro por tipo de negócio: a pessoa toca e vê o resultado mudar
+const TIPOS_FILTRO = ['Infoproduto', 'E-commerce', 'Negócio local', 'Serviço']
+function FiltroTipos() {
+  const [tipo, setTipo] = useState('')
+  return (
+    <div className="lp-filtro lp-filtro--tipos" role="group" aria-label="Filtrar por tipo de negócio">
+      <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
+      <div className="lp-filtro__chips">
+        {TIPOS_FILTRO.map(t => (
+          <button type="button" key={t} className={t === tipo ? 'is-on' : ''} aria-pressed={t === tipo} onClick={() => setTipo(t === tipo ? '' : t)}>{t}</button>
+        ))}
+      </div>
+      <p className="lp-filtro__resultado" aria-live="polite">
+        {tipo ? <>Mostrando só os anúncios pra <strong>{tipo.toLowerCase()}</strong></> : 'Toque no seu tipo de negócio pra ver'}
+      </p>
+    </div>
+  )
+}
+
 function PainelIA() {
   const [tipo, setTipo] = useState('Negócio local')
   const [tom, setTom] = useState('Direta')
@@ -600,13 +619,7 @@ export default function AcervoPage() {
               <h3>Dentro de cada coleção, <br className="lp-br-d" />você filtra pelo <strong>seu tipo de&nbsp;negócio.</strong></h3>
               <p>Você acessa a coleção, filtra pelo seu tipo de negócio e já cai nos melhores anúncios voltados pro que você vende. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
             </Reveal>
-            <Reveal className="lp-filtro lp-filtro--tipos" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
-              <div className="lp-filtro__chips">
-                <span>Infoproduto</span><span className="is-on">E-commerce</span><span>Negócio local</span><span>Serviço</span>
-              </div>
-              <p className="lp-filtro__resultado">Mostrando só o que serve pro seu caso</p>
-            </Reveal>
+            <Reveal delay={80}><FiltroTipos /></Reveal>
           </div>
 
           {/* 3. A ferramenta, embaixo de cada anúncio */}
