@@ -635,37 +635,21 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           {/* A análise de cada anúncio */}
           <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <h3>Cada anúncio vem com a análise <strong>de por que ele funciona.</strong></h3>
-              <p>Ao lado de cada anúncio, a análise explica como ele foi pensado, do começo ao fim. Pra você entender e aplicar no seu.</p>
+              <h3>Cada anúncio vem <strong>com uma análise.</strong></h3>
+              <p>A análise explica como o anúncio foi pensado, por que ele funciona e, no final, como você pode aplicar no seu negócio.</p>
             </Reveal>
-            <Reveal className="lp-dentro__visual" delay={80}>
-              <div className="lp-papel" aria-hidden="true">
-                <div className="lp-papel__titulo">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
-                  <span>Por que funciona</span>
-                </div>
-                <div className="lp-papel__texto"><i /><i /><i /><i /><i /></div>
-                <div className="lp-papel__aplicar">
-                  <strong>Pra aplicar:</strong>
-                  <div className="lp-papel__texto"><i /><i /></div>
-                </div>
-              </div>
+            <Reveal className="lp-dentro__visual lp-dentro__visual--largo" delay={80}>
+              <figure className="lp-print">
+                <img src="/acervo/analise.webp" alt="Anúncio aberto na área de membros, com a análise ao lado e o botão Fazer a minha versão" width="1676" height="1012" loading="lazy" />
+              </figure>
             </Reveal>
           </div>
 
           {/* A ferramenta, embaixo de cada anúncio */}
-          <div className="lp-dentro__bloco">
+          <div className="lp-dentro__bloco lp-dentro__bloco--texto">
             <Reveal className="lp-dentro__texto">
-              <h3>Em cada anúncio, a nossa ferramenta <strong>prepara o prompt pra você.</strong></h3>
-              <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no Claude.</p>
-            </Reveal>
-            <Reveal className="lp-dentro__visual" delay={80}>
-              <div className="lp-botao-mock" aria-hidden="true">
-                <span className="lp-botao-mock__rotulo">Por que funciona</span>
-                <div className="lp-botao-mock__linhas"><i /><i /><i /><i /></div>
-                <span className="lp-botao-mock__botao">✦ Fazer a minha versão <small>com IA</small></span>
-                <p className="lp-botao-mock__nota">O botão fica logo abaixo da análise, em todo anúncio.</p>
-              </div>
+              <h3>Uma ferramenta pronta pra adaptar <strong>os anúncios ao seu negócio.</strong></h3>
+              <p>Dentro de cada anúncio, embaixo da análise, você encontra o botão Fazer a minha versão. É só preencher a ficha do seu negócio e a ferramenta cria um prompt pronto pra adaptar aquele anúncio à sua comunicação.</p>
             </Reveal>
           </div>
 
@@ -673,7 +657,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
               <h3>Uma plataforma viva, <strong>aberta no seu celular.</strong></h3>
-              <p>Anúncios novos entram no acervo, garimpados e analisados por quem entende do assunto. E todo mês os melhores anúncios do momento ganham uma coleção só deles, a Melhores do mês.</p>
+              <p>O acervo está sempre sendo atualizado, com anúncios garimpados e analisados por quem entende do assunto. E todo mês os melhores anúncios do momento ganham uma coleção só deles, a Melhores do mês.</p>
             </Reveal>
             <Reveal className="lp-dentro__visual" delay={80}>
               <div className="lp-vivo" aria-hidden="true">
