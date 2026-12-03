@@ -408,8 +408,6 @@ function CardColecao({ c, index }) {
   return (
     <Reveal as="li" className={`lp-card ${index % 2 ? 'lp-card--teal' : 'lp-card--terra'}`} delay={index * 60}>
       <div ref={ref} className="lp-card__tilt" onMouseMove={move} onMouseLeave={leave}>
-        <span className="lp-card__kicker">{c.kicker}</span>
-        <span className="lp-card__orbita" aria-hidden="true"><i>✦</i></span>
         <h3>{c.titulo}</h3>
         <p>{c.subtitulo}</p>
       </div>
@@ -605,7 +603,7 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">01</span>
               <h3>{OFERTA.totalColecoes} coleções, uma pra cada <strong>momento da venda.</strong></h3>
-              <p>De atrair seguidores a vender agora, em vídeo, imagem e carrossel. Você escolhe o seu objetivo e acessa uma curadoria feita pro seu negócio. Além disso, todo mês os melhores anúncios do momento viram parte da coleção Melhores&nbsp;do&nbsp;mês.</p>
+              <p>De atrair seguidores a vender agora, com anúncios em vídeo, imagem e&nbsp;carrossel.</p>
             </Reveal>
             <ol className="lp-cards">
               {COLECOES.map((c, i) => <CardColecao key={c.slug} c={c} index={i} />)}
