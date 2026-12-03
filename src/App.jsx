@@ -10,9 +10,10 @@ import FormFlora from './pages/FormFlora'
 
 // Oferta da página da Flora (/acervo-de-anuncios-flora). O que não estiver aqui vem da página principal.
 const ACERVO_FLORA = {
-  preco: 'R$ 67',          // AJUSTAR: preço da Flora
+  preco: 'R$ 87',
   precoDe: 'R$ 127',       // valor cheio riscado ('' esconde)
   precoNota: 'Preço de lançamento',
+  reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
   checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: link de checkout da Flora
 }
 
