@@ -186,7 +186,7 @@ Pra aplicar: pegue a pergunta que mais aparece antes da compra, aquela de será 
 
 // Checklist do que está incluído, dentro da oferta
 const INCLUSO = [
-  <><strong>Acervo vivo</strong>: anúncios novos toda semana, garimpados e analisados pela gente</>,
+  <><strong>Acervo vivo</strong>: anúncios novos garimpados e analisados pela gente</>,
   <><strong>Análise em cada anúncio</strong>: por que funciona e o que importa nele</>,
   <><strong>Fazer a minha versão</strong>, a nossa ferramenta, ao lado de todo anúncio e página</>,
   <><strong>{OFERTA.totalColecoes} coleções por objetivo</strong>, do topo ao fundo do funil, com filtro por tipo de negócio</>,
@@ -224,7 +224,7 @@ const FAQ = [
   },
   {
     q: 'De onde vêm os anúncios?',
-    a: 'A gente garimpa o mercado toda semana: anúncios que estão rodando e vendendo, de negócios de todo tipo. Cada um entra no acervo com a análise de por que funciona.',
+    a: 'A gente garimpa o mercado: anúncios que estão rodando e vendendo, de negócios de todo tipo. Cada um entra no acervo com a análise de por que funciona.',
   },
   {
     q: 'Tenho serviço e infoproduto. Filtro por qual?',
@@ -248,7 +248,7 @@ const FAQ = [
   },
   {
     q: `Depois de ${OFERTA.acessoPor} de acesso, o que acontece?`,
-    a: 'Durante esse período você tem tudo: as coleções, os anúncios novos que entram toda semana, as análises e a ferramenta. Perto do fim, a gente te avisa e você decide se quer renovar.',
+    a: 'Durante esse período você tem tudo: as coleções, os anúncios novos que forem entrando, as análises e a ferramenta. Perto do fim, a gente te avisa e você decide se quer renovar.',
   },
   {
     q: 'Tenho reembolso?',
@@ -292,6 +292,25 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest 
 
 // Miniatura do "Fazer a minha versão": os mesmos passos e opções do painel
 // real, pra pessoa ver o que vai encontrar lá dentro
+// Mock do filtro por tipo de negócio: a pessoa toca e vê o resultado mudar
+const TIPOS_FILTRO = ['Infoproduto', 'E-commerce', 'Negócio local', 'Serviço']
+function FiltroTipos() {
+  const [tipo, setTipo] = useState('')
+  return (
+    <div className="lp-filtro lp-filtro--tipos" role="group" aria-label="Filtrar por tipo de negócio">
+      <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
+      <div className="lp-filtro__chips">
+        {TIPOS_FILTRO.map(t => (
+          <button type="button" key={t} className={t === tipo ? 'is-on' : ''} aria-pressed={t === tipo} onClick={() => setTipo(t === tipo ? '' : t)}>{t}</button>
+        ))}
+      </div>
+      <p className="lp-filtro__resultado" aria-live="polite">
+        {tipo ? <>Mostrando só os anúncios pra <strong>{tipo.toLowerCase()}</strong></> : 'Toque no seu tipo de negócio pra ver'}
+      </p>
+    </div>
+  )
+}
+
 function PainelIA() {
   const [tipo, setTipo] = useState('Negócio local')
   const [tom, setTom] = useState('Direta')
@@ -534,13 +553,13 @@ export default function AcervoPage() {
             <img className="lp-logomarca" src="/acervo/logo.webp" alt="acervo de anúncios" width="1140" height="970" fetchPriority="high" />
           </div>
           <h1 className="lp-hero__frase">
-            A biblioteca de anúncios <br className="lp-br-d" />das empreendedoras <br />que <em>cansaram de começar do&nbsp;zero.</em>
+            Acesse a curadoria dos <br className="lp-br-d" />melhores anúncios do digital <br className="lp-br-d" />e crie os seus <em>em poucos&nbsp;cliques.</em>
           </h1>
           <p className="lp-hero__destaque">
-            No acervo você entende a lógica dos anúncios que vendem e transforma as suas referências favoritas em anúncios pro seu negócio, com uma ferramenta que escreve a sua versão <strong>em&nbsp;poucos&nbsp;cliques.</strong>
+            Chega de testar 300 anúncios pra 1 dar certo. No acervo, você acessa <strong>anúncios validados</strong>, com filtro por nicho e objetivo, e a ferramenta que adapta cada um pro seu&nbsp;negócio.
           </p>
           <Cta>Quero o acervo</Cta>
-          <p className="lp-hero__nota">Tudo pelo celular, com acesso imediato<span className="lp-so-d"> · </span><br className="lp-br-m" />Pagamento único · {OFERTA.garantiaDias} dias de garantia</p>
+          <p className="lp-hero__nota">Tudo pelo celular, com acesso imediato<span className="lp-so-d"> · </span><br className="lp-br-m" />Pagamento único · {OFERTA.acessoPor} de acesso</p>
         </div>
 
       </section>
@@ -576,7 +595,7 @@ export default function AcervoPage() {
                     <div className="lp-laptop__base" />
                   </div>
                   <img className="lp-mock__celular" src="/acervo/mock-celular.png" alt="" width="1060" height="2150" loading="lazy" />
-                  <span className="lp-sticker lp-sticker--1">anúncios novos toda semana</span>
+                  <span className="lp-sticker lp-sticker--1">acervo vivo</span>
                 </div>
               )}
           </Reveal>
@@ -600,13 +619,7 @@ export default function AcervoPage() {
               <h3>Dentro de cada coleção, <br className="lp-br-d" />você filtra pelo <strong>seu tipo de&nbsp;negócio.</strong></h3>
               <p>Você acessa a coleção, filtra pelo seu tipo de negócio e já cai nos melhores anúncios voltados pro que você vende. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
             </Reveal>
-            <Reveal className="lp-filtro lp-filtro--tipos" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
-              <div className="lp-filtro__chips">
-                <span>Infoproduto</span><span className="is-on">E-commerce</span><span>Negócio local</span><span>Serviço</span>
-              </div>
-              <p className="lp-filtro__resultado">Mostrando só o que serve pro seu caso</p>
-            </Reveal>
+            <Reveal delay={80}><FiltroTipos /></Reveal>
           </div>
 
           {/* 3. A ferramenta, embaixo de cada anúncio */}
@@ -632,16 +645,16 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">04</span>
               <h3>Uma plataforma viva, <br className="lp-br-d" /><strong>aberta no seu&nbsp;celular.</strong></h3>
-              <p>Toda semana entram anúncios novos, garimpados e analisados pela gente. Você abre o acervo no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
+              <p>Anúncios novos entram no acervo, garimpados e analisados pela gente. Você abre no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
             </Reveal>
             <Reveal className="lp-filtro lp-filtro--novos" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Novos no acervo · esta semana</span>
+              <span className="lp-filtro__rotulo">Novos no acervo</span>
               <ul className="lp-filtro__lista">
                 <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
                 <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
                 <li><span>Caixinha de pergunta respondida com número</span><em>Novo</em></li>
               </ul>
-              <p className="lp-filtro__resultado">Anúncios novos toda semana, analisados um por um</p>
+              <p className="lp-filtro__resultado">Anúncios novos, analisados um por um</p>
             </Reveal>
           </div>
         </div>
@@ -918,13 +931,13 @@ export default function AcervoPage() {
               Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego, crias dos bastidores</strong> e&nbsp;geminianas.
             </p>
             <p>
-              Cada uma tem a sua agência, e procurar os melhores anúncios faz parte da nossa rotina. Estamos há anos de olho em anúncios, páginas e estratégias, e foi essa experiência que nos ensinou a entender <strong>por que alguns anúncios vendem e outros não.</strong>
+              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadoras de serviço, infoprodutoras e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido. O acervo une a nossa expertise num lugar só, pra você aproveitar o que levamos anos pra aprender.
             </p>
             <p>
               Nós nos conhecemos em 2024, dentro do Subido Pro, e logo descobrimos que <strong>quase fomos separadas na maternidade</strong>: uma nasceu no dia 28 e a outra no dia 29 de maio de 1995. Desde então, a amizade só cresceu, e o sonho de criar algo juntas também. Desse sonho nasceu o acervo.
             </p>
             <p>
-              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas toda semana</strong>, garimpadas e selecionadas por quem entende do assunto.
+              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto.
             </p>
             <p>
               A gente acredita em entregar pronto, mas também em desenvolver a sua leitura, por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
