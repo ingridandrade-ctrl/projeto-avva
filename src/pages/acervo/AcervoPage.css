@@ -154,6 +154,7 @@
 .lp-dentro__head h2 { margin-top: var(--s-3); }
 .lp-dentro__head p { margin: 20px auto 0; max-width: 600px; font-size: 1.08rem; line-height: 1.55; color: var(--lp-ink-2); }
 .lp-dentro__bloco { position: relative; margin-top: 88px; padding-top: 48px; display: grid; gap: 28px; }
+.lp-dentro__bloco--texto + .lp-dentro__bloco { margin-top: 64px; }
 .lp-dentro__bloco::before { content: '✦'; position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 0 14px; background: var(--lp-cream); font-size: 0.9rem; color: var(--lp-terra); }
 .lp-dentro__bloco::after { content: ''; position: absolute; top: 0; left: 50%; translate: -50% 0; width: min(320px, 60%); height: 1px; background: rgba(212, 185, 154, 0.7); z-index: -1; }
 .lp-dentro__bloco:first-of-type { margin-top: 0; padding-top: 0; }
@@ -495,6 +496,7 @@
 
   .lp-dentro__head { margin-bottom: 80px; }
   .lp-dentro__bloco { margin-top: 128px; padding-top: 64px; gap: 40px; }
+  .lp-dentro__bloco--texto + .lp-dentro__bloco { margin-top: 96px; }
   .lp-dentro__texto { max-width: 640px; }
   .lp-cards { max-width: 900px; margin: 0 auto; }
   .lp-tipos__botoes { gap: 10px; }

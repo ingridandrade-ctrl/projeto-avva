@@ -633,7 +633,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           </div>
 
           {/* A análise de cada anúncio */}
-          <div className="lp-dentro__bloco">
+          <div className="lp-dentro__bloco lp-dentro__bloco--texto">
             <Reveal className="lp-dentro__texto">
               <h3>Cada anúncio vem <strong>com uma análise.</strong></h3>
               <p>A análise explica como o anúncio foi pensado, por que ele funciona e, no final, como você pode aplicar no seu negócio.</p>
@@ -641,10 +641,10 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           </div>
 
           {/* A ferramenta, embaixo de cada anúncio */}
-          <div className="lp-dentro__bloco">
+          <div className="lp-dentro__bloco lp-dentro__bloco--texto">
             <Reveal className="lp-dentro__texto">
-              <h3>Em cada anúncio, uma ferramenta <strong>pronta pra replicar o anúncio no seu negócio.</strong></h3>
-              <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no Claude.</p>
+              <h3>Uma ferramenta pronta pra replicar <strong>o anúncio no seu negócio.</strong></h3>
+              <p>Dentro de cada anúncio, embaixo da análise, você encontra o botão Fazer a minha versão. É só preencher a ficha do seu negócio e a ferramenta cria um prompt pronto pra adaptar aquele anúncio à sua comunicação.</p>
             </Reveal>
           </div>
 
