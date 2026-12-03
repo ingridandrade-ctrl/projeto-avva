@@ -671,15 +671,6 @@ export default function AcervoPage() {
             </Reveal>
             <Reveal className="lp-dentro__visual" delay={80}>
               <div className="lp-vivo" aria-hidden="true">
-                <div className="lp-vivo__novos">
-                  <span className="lp-filtro__rotulo">Novos no acervo</span>
-                  <ul className="lp-filtro__lista">
-                    <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
-                    <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
-                    <li><span>Anúncio desenhado à mão para atrair seguidores</span><em>Novo</em></li>
-                  </ul>
-                  <p className="lp-vivo__legenda">Anúncios novos, prontos pra adaptar pro seu negócio.</p>
-                </div>
                 <div className="lp-vivo__mes">
                   <span className="lp-vivo__kicker">Todo mês</span>
                   <strong>Melhores do mês</strong>

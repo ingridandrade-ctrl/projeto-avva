@@ -246,12 +246,10 @@
 .lp-botao-mock__nota { margin-top: 10px; text-align: center; font-size: 0.82rem; color: var(--lp-ink-2); }
 
 /* Plataforma viva: novos + Melhores do mês */
-.lp-vivo { display: grid; gap: 14px; }
-.lp-vivo__novos { padding: 18px 18px 16px; border-radius: var(--radius); background: var(--lp-cream); border: var(--cut-border); box-shadow: var(--cut-shadow); text-align: left; }
-.lp-vivo__legenda { margin-top: 12px; font-size: 0.85rem; color: var(--lp-ink-2); }
-.lp-vivo__mes { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; padding: 24px 20px; border-radius: var(--radius); text-align: center; color: #fff; border: 1.5px solid rgba(212, 185, 154, 0.3); box-shadow: var(--cut-shadow); background-color: #2a1d17; background-image: radial-gradient(120% 90% at 50% 0%, rgba(212, 185, 154, 0.35), transparent 60%), linear-gradient(rgba(212, 185, 154, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(212, 185, 154, 0.08) 1px, transparent 1px); background-size: auto, 28px 28px, 28px 28px; }
+.lp-vivo { display: grid; max-width: 360px; margin: 0 auto; }
+.lp-vivo__mes { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 170px; padding: 32px 24px; border-radius: var(--radius); text-align: center; color: #fff; border: 1.5px solid rgba(212, 185, 154, 0.3); box-shadow: var(--cut-shadow); background-color: #2a1d17; background-image: radial-gradient(120% 90% at 50% 0%, rgba(212, 185, 154, 0.35), transparent 60%), linear-gradient(rgba(212, 185, 154, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(212, 185, 154, 0.08) 1px, transparent 1px); background-size: auto, 28px 28px, 28px 28px; }
 .lp-vivo__kicker { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lp-areia); }
-.lp-vivo__mes strong { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
+.lp-vivo__mes strong { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; white-space: nowrap; }
 .lp-vivo__linha { font-size: 0.85rem; color: var(--lp-areia); }
 
 /* ── 9. Como funciona + ferramenta (branco) ── */
@@ -511,7 +509,7 @@
   .lp-dentro__texto { max-width: 640px; }
   .lp-cards { max-width: 900px; margin: 0 auto; }
   .lp-tipos__botoes { gap: 10px; }
-  .lp-vivo { grid-template-columns: 1.2fr 0.8fr; align-items: stretch; max-width: 640px; margin: 0 auto; }
+  .lp-vivo { max-width: 420px; }
 
   .lp-dentro__mock { margin-bottom: 120px; }
   .lp-dentro__mock .lp-mock { width: min(720px, 100%); }
