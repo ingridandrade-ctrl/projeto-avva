@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { COLLECTIONS, NICHE_LABELS, itemTypeLabel } from '../../lib/catalog'
@@ -14,6 +14,9 @@ import './AcervoPage.css'
 // Página de vendas do Acervo de Anúncios (low ticket, tráfego frio
 // do Instagram). Tudo que muda com a oferta fica aqui em cima.
 // ══════════════════════════════════════════════════════════════
+// Link de checkout da página atual (a versão da Flora usa outro link)
+const CheckoutContext = createContext(null)
+
 const OFERTA = {
   checkoutUrl: 'https://pay.cakto.com.br/kcpowk4',
   precoDe: 'R$ 127',   // valor cheio, aparece riscado acima do preço ('' esconde)
@@ -265,8 +268,9 @@ function Cta({ children, variante = 'terracotta', largo = false, checkout = fals
     e.preventDefault()
     alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  const checkoutUrl = useContext(CheckoutContext) || OFERTA.checkoutUrl
   return (
-    <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? OFERTA.checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={checkout ? undefined : irParaOferta}>
+    <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={checkout ? undefined : irParaOferta}>
       <i aria-hidden="true">✦</i>
       <span>{children}</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
@@ -486,7 +490,8 @@ function Logo({ className = '' }) {
   )
 }
 
-export default function AcervoPage() {
+// `checkoutUrl` troca o link de compra (ex.: /acervo-de-anuncios-flora)
+export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
   const [aberta, setAberta] = useState(-1)
   const [analiseAberta, setAnaliseAberta] = useState(null) // índice da análise no pop-up
   const fecharRef = useRef(null)
@@ -548,6 +553,7 @@ export default function AcervoPage() {
   }, [])
 
   return (
+    <CheckoutContext.Provider value={checkoutUrl}>
     <div className="lp">
       {/* ── 1. Hero ── */}
       <div className="lp-moldura">
@@ -579,7 +585,7 @@ export default function AcervoPage() {
             <h2 className="lp-titulo lp-titulo--grande">
               O que você vai<br /><strong>encontrar no acervo.</strong>
             </h2>
-            <p>O acervo é uma plataforma com os melhores anúncios do digital, separados por objetivo e por tipo de negócio, e uma ferramenta pra você fazer a sua versão de cada um. Pra você que já anuncia ou quer começar a&nbsp;anunciar.</p>
+            <p>O acervo é uma plataforma que une a curadoria dos melhores anúncios do digital a uma ferramenta pra você aplicar na prática, adaptando cada anúncio pro seu&nbsp;negócio.</p>
           </Reveal>
 
           <Reveal className="lp-dentro__mock" delay={100}>
@@ -1065,5 +1071,6 @@ export default function AcervoPage() {
       })()}
 
     </div>
+    </CheckoutContext.Provider>
   )
 }
