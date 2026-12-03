@@ -14,7 +14,7 @@ const ACERVO_FLORA = {
   precoDe: 'R$ 127',       // valor cheio riscado ('' esconde)
   precoNota: 'Preço de lançamento',
   reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
-  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: link de checkout da Flora
+  checkoutUrl: 'https://pay.cakto.com.br/44r6vky',
 }
 
 // Oferta da página de afiliados (/acervo-de-anuncios-afiliados). Mesmo preço da Flora.
