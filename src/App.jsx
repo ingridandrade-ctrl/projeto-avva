@@ -8,14 +8,13 @@ import LoginPage from './pages/login/LoginPage'
 import MemberDashboard from './pages/dashboard/MemberDashboard'
 import FormFlora from './pages/FormFlora'
 
-// Oferta da página da Flora (/acervo-de-anuncios-flora). O que não estiver aqui vem da página principal.
-const ACERVO_FLORA = {
-  preco: 'R$ 87',
-  precoDe: 'R$ 127',       // valor cheio riscado ('' esconde)
-  precoNota: 'Preço de lançamento',
-  reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
-  checkoutUrl: 'https://pay.cakto.com.br/44r6vky',
+// Versão 2 da página do acervo (/acervo-de-anuncios-2), a dos anúncios. O que não estiver aqui vem da versão 1.
+const ACERVO_V2 = {
+  preco: 'R$ 67',
+  reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 67 / 365 = R$ 0,18
+  checkoutUrl: 'https://pay.cakto.com.br/38gyimx',
 }
+
 
 
 // Code-splitting: cada área baixa seu código só quando acessada
@@ -82,9 +81,10 @@ export default function App() {
             <Route path="/aplicacao/dashboard" element={<Navigate to="/admin/mentoria" replace />} />
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
-            <Route path="/acervo-de-anuncios" element={<AcervoPage />} />
-            {/* Versão da Flora: a mesma página, só com preço e checkout próprios (AJUSTAR os valores e o link) */}
-            <Route path="/acervo-de-anuncios-flora" element={<AcervoPage oferta={ACERVO_FLORA} />} />
+            {/* Teste A/B: /acervo-de-anuncios é a versão 1 (oficial, R$ 87); /acervo-de-anuncios-2 é a versão 2, usada nos anúncios (R$ 67) */}
+            <Route path="/acervo-de-anuncios" element={<AcervoPage variante="1" />} />
+            <Route path="/acervo-de-anuncios-2" element={<AcervoPage variante="2" oferta={ACERVO_V2} />} />
+            <Route path="/acervo-de-anuncios-flora" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo-de-anuncios-afiliados" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
             {/* Endereço digitado com acento também chega na página */}

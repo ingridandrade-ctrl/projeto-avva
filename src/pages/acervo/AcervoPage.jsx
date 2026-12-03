@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { COLLECTIONS, NICHE_LABELS, itemTypeLabel } from '../../lib/catalog'
 import { TIPOS, TONS, DESTINOS } from '../../lib/adaptar'
 import DriveEmbed from '../../components/ads/DriveEmbed'
@@ -18,12 +18,12 @@ import './AcervoPage.css'
 const OfertaContext = createContext(null)
 
 const OFERTA = {
-  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4',
+  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4_1253735',
   precoDe: 'R$ 127',   // valor cheio, aparece riscado acima do preço ('' esconde)
-  preco: 'R$ 67',
+  preco: 'R$ 87',
   precoNota: 'Preço de lançamento', // etiqueta ao lado do preço ('' esconde)
   parcelas: '',        // AJUSTAR: parcelamento do checkout, ex.: 'ou 9x de R$ 11,38' ('' esconde)
-  reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.',
+  reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
   garantiaDias: 7,
   acessoPor: '1 ano',
   totalColecoes: 6,
@@ -268,7 +268,7 @@ function Cta({ children, variante = 'terracotta', largo = false, checkout = fals
     e.preventDefault()
     alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const checkoutUrl = useContext(OfertaContext).checkoutUrl
+  const { checkoutUrl } = useContext(OfertaContext)
   return (
     <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={checkout ? undefined : irParaOferta}>
       <i aria-hidden="true">✦</i>
@@ -491,8 +491,29 @@ function Logo({ className = '' }) {
 }
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota (ex.: /acervo-de-anuncios-flora)
-export default function AcervoPage({ oferta: ofertaProp }) {
+// Monta o link do checkout levando a variante do teste A/B e as UTMs que chegaram no endereço
+function montarCheckout(base, variante, search) {
+  const url = new URL(base)
+  const chegou = new URLSearchParams(search)
+  for (const [k, v] of chegou) if (k.startsWith('utm_') || k === 'src' || k === 'sck') url.searchParams.set(k, v)
+  if (variante && !url.searchParams.has('utm_content')) url.searchParams.set('utm_content', variante)
+  return url.toString()
+}
+
+// `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota.
+// `variante` identifica a versão no teste A/B: vai no utm_content do checkout e no evento de página.
+export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
+  const { search } = useLocation()
   const oferta = { ...OFERTA, ...ofertaProp }
+  oferta.checkoutUrl = montarCheckout(oferta.checkoutUrl, variante, search)
+
+  useEffect(() => {
+    // Marca a variante pra Pixel/GTM (dataLayer) e pra quem inspecionar a página
+    document.documentElement.dataset.acervoVariante = variante
+    window.dataLayer = window.dataLayer || []
+    window.dataLayer.push({ event: 'acervo_page_view', acervo_variante: variante })
+    if (typeof window.fbq === 'function') window.fbq('trackCustom', 'AcervoPageView', { variante })
+  }, [variante])
   const [aberta, setAberta] = useState(-1)
   const [analiseAberta, setAnaliseAberta] = useState(null) // índice da análise no pop-up
   const fecharRef = useRef(null)
@@ -555,7 +576,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
 
   return (
     <OfertaContext.Provider value={oferta}>
-    <div className="lp">
+    <div className={`lp lp--${variante}`} data-variante={variante}>
       {/* ── 1. Hero ── */}
       <div className="lp-moldura">
       <div className="lp-moldura__inner">
