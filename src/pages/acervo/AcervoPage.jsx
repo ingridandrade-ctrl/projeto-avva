@@ -617,12 +617,12 @@ export default function AcervoPage() {
           </div>
 
           {/* Filtro por tipo de negócio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--inverso">
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
               <h3>Dentro de cada coleção, você filtra pelo <strong>seu tipo de negócio.</strong></h3>
               <p>Você marca o seu tipo de negócio e vê só os anúncios de quem vende algo parecido com você. Sem precisar ficar garimpando na sua pasta de salvos do Instagram.</p>
             </Reveal>
-            <Reveal className="lp-dentro__visual" delay={80}><FiltroTipos /></Reveal>
+            <Reveal className="lp-dentro__visual lp-dentro__visual--largo" delay={80}><FiltroTipos /></Reveal>
           </div>
 
           {/* A análise de cada anúncio */}
@@ -648,21 +648,17 @@ export default function AcervoPage() {
           </div>
 
           {/* A ferramenta, embaixo de cada anúncio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--inverso lp-dentro__bloco--fluxo">
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
               <h3>Em cada anúncio, a nossa ferramenta <strong>prepara o prompt pra você.</strong></h3>
               <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no Claude.</p>
             </Reveal>
             <Reveal className="lp-dentro__visual" delay={80}>
-              <div className="lp-fluxo" aria-hidden="true">
-                <span className="lp-fluxo__botao">✦ Fazer a minha versão</span>
-                <div className="lp-fluxo__entradas">
-                  <span>A análise desse anúncio</span>
-                  <i>+</i>
-                  <span>A sua ficha, preenchida uma vez</span>
-                </div>
-                <svg className="lp-fluxo__seta" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-                <span className="lp-fluxo__saida">Prompt pronto pra copiar</span>
+              <div className="lp-botao-mock" aria-hidden="true">
+                <span className="lp-botao-mock__rotulo">Por que funciona</span>
+                <div className="lp-botao-mock__linhas"><i /><i /><i /><i /></div>
+                <span className="lp-botao-mock__botao">✦ Fazer a minha versão <small>com IA</small></span>
+                <p className="lp-botao-mock__nota">O botão fica logo abaixo da análise, em todo anúncio.</p>
               </div>
             </Reveal>
           </div>
