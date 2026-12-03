@@ -231,12 +231,6 @@
 /* Papel da análise */
 
 /* Mock: a análise com o botão Fazer a minha versão embaixo */
-.lp-botao-mock { padding: 18px 18px 16px; border-radius: 18px; background: #fff; border: 1px solid rgba(46, 33, 27, 0.1); border-left: 5px solid var(--lp-terra); box-shadow: 0 18px 40px -22px rgba(46, 33, 27, 0.35); text-align: left; }
-.lp-botao-mock__rotulo { display: block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lp-ink-2); }
-.lp-botao-mock__texto { margin-top: 10px; font-size: 0.92rem; line-height: 1.55; color: var(--lp-ink-2); }
-.lp-botao-mock__botao { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 18px; border-radius: 100px; background: var(--lp-umber); color: #fff; font-size: 1rem; font-weight: 700; box-shadow: 4px 4px 0 var(--lp-areia); }
-.lp-botao-mock__botao small { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-areia); }
-.lp-botao-mock__nota { margin-top: 10px; text-align: center; font-size: 0.82rem; color: var(--lp-ink-2); }
 
 /* Plataforma viva: novos + Melhores do mês */
 .lp-vivo { display: grid; max-width: 360px; margin: 0 auto; }

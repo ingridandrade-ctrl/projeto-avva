@@ -643,16 +643,8 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           {/* A ferramenta, embaixo de cada anúncio */}
           <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <h3>Em cada anúncio, a nossa ferramenta <strong>prepara o prompt pra você.</strong></h3>
+              <h3>Em cada anúncio, uma ferramenta <strong>pronta pra replicar o anúncio no seu negócio.</strong></h3>
               <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no Claude.</p>
-            </Reveal>
-            <Reveal className="lp-dentro__visual" delay={80}>
-              <div className="lp-botao-mock" aria-hidden="true">
-                <span className="lp-botao-mock__rotulo">Por que funciona</span>
-                <p className="lp-botao-mock__texto">Como o anúncio foi pensado, por que ele funciona e como aplicar no seu negócio.</p>
-                <span className="lp-botao-mock__botao">✦ Fazer a minha versão <small>com IA</small></span>
-                <p className="lp-botao-mock__nota">O botão fica logo abaixo da análise, em todo anúncio.</p>
-              </div>
             </Reveal>
           </div>
 
