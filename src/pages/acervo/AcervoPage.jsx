@@ -585,7 +585,7 @@ export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
             <h2 className="lp-titulo lp-titulo--grande">
               O que você vai<br /><strong>encontrar no acervo.</strong>
             </h2>
-            <p>O acervo é uma plataforma com os melhores anúncios do digital, separados por objetivo e por tipo de negócio, e uma ferramenta pra você fazer a sua versão de cada um. Pra você que já anuncia ou quer começar a&nbsp;anunciar.</p>
+            <p>O acervo é uma plataforma que une a curadoria dos melhores anúncios do digital a uma ferramenta pra você aplicar na prática, adaptando cada anúncio pro seu&nbsp;negócio.</p>
           </Reveal>
 
           <Reveal className="lp-dentro__mock" delay={100}>
