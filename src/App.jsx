@@ -8,6 +8,14 @@ import LoginPage from './pages/login/LoginPage'
 import MemberDashboard from './pages/dashboard/MemberDashboard'
 import FormFlora from './pages/FormFlora'
 
+// Oferta da página da Flora (/acervo-de-anuncios-flora). O que não estiver aqui vem da página principal.
+const ACERVO_FLORA = {
+  preco: 'R$ 67',          // AJUSTAR: preço da Flora
+  precoDe: 'R$ 127',       // valor cheio riscado ('' esconde)
+  precoNota: 'Preço de lançamento',
+  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: link de checkout da Flora
+}
+
 // Code-splitting: cada área baixa seu código só quando acessada
 const AdminLayout = lazy(() => import('./components/layout/AdminLayout'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
@@ -73,8 +81,8 @@ export default function App() {
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
             <Route path="/acervo-de-anuncios" element={<AcervoPage />} />
-            {/* Versão da Flora: a mesma página, com o link de checkout dela (AJUSTAR quando tiver o link) */}
-            <Route path="/acervo-de-anuncios-flora" element={<AcervoPage checkoutUrl="https://pay.cakto.com.br/kcpowk4" />} />
+            {/* Versão da Flora: a mesma página, só com preço e checkout próprios (AJUSTAR os valores e o link) */}
+            <Route path="/acervo-de-anuncios-flora" element={<AcervoPage oferta={ACERVO_FLORA} />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
             {/* Endereço digitado com acento também chega na página */}
             <Route path="/acervo-de-anúncios" element={<Navigate to="/acervo-de-anuncios" replace />} />

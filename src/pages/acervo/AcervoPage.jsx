@@ -14,8 +14,8 @@ import './AcervoPage.css'
 // Página de vendas do Acervo de Anúncios (low ticket, tráfego frio
 // do Instagram). Tudo que muda com a oferta fica aqui em cima.
 // ══════════════════════════════════════════════════════════════
-// Link de checkout da página atual (a versão da Flora usa outro link)
-const CheckoutContext = createContext(null)
+// Oferta da página atual: preço e checkout mudam por rota (ex.: a versão da Flora)
+const OfertaContext = createContext(null)
 
 const OFERTA = {
   checkoutUrl: 'https://pay.cakto.com.br/kcpowk4',
@@ -268,7 +268,7 @@ function Cta({ children, variante = 'terracotta', largo = false, checkout = fals
     e.preventDefault()
     alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const checkoutUrl = useContext(CheckoutContext) || OFERTA.checkoutUrl
+  const checkoutUrl = useContext(OfertaContext).checkoutUrl
   return (
     <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={checkout ? undefined : irParaOferta}>
       <i aria-hidden="true">✦</i>
@@ -490,8 +490,9 @@ function Logo({ className = '' }) {
   )
 }
 
-// `checkoutUrl` troca o link de compra (ex.: /acervo-de-anuncios-flora)
-export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
+// `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota (ex.: /acervo-de-anuncios-flora)
+export default function AcervoPage({ oferta: ofertaProp }) {
+  const oferta = { ...OFERTA, ...ofertaProp }
   const [aberta, setAberta] = useState(-1)
   const [analiseAberta, setAnaliseAberta] = useState(null) // índice da análise no pop-up
   const fecharRef = useRef(null)
@@ -553,7 +554,7 @@ export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
   }, [])
 
   return (
-    <CheckoutContext.Provider value={checkoutUrl}>
+    <OfertaContext.Provider value={oferta}>
     <div className="lp">
       {/* ── 1. Hero ── */}
       <div className="lp-moldura">
@@ -847,17 +848,17 @@ export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
           </Reveal>
           <div className="lp-ticket">
           <div className="lp-ticket__topo">
-          {OFERTA.precoDe && (
-            <p className="lp-invest__de">de <s>{OFERTA.precoDe}</s> por</p>
+          {oferta.precoDe && (
+            <p className="lp-invest__de">de <s>{oferta.precoDe}</s> por</p>
           )}
           <div className="lp-carimbo">
-            <Selo id="selo-preco" texto={`${(OFERTA.precoNota || 'oferta').toLowerCase()} ✦ ${(OFERTA.precoNota || 'oferta').toLowerCase()} ✦ `} className="lp-selo--preco" justa />
-            <p className="lp-invest__preco"><small>{OFERTA.preco.replace(/[\d.,]+$/, '').trim()}</small>{OFERTA.preco.match(/[\d.,]+$/)?.[0]}</p>
+            <Selo id="selo-preco" texto={`${(oferta.precoNota || 'oferta').toLowerCase()} ✦ ${(oferta.precoNota || 'oferta').toLowerCase()} ✦ `} className="lp-selo--preco" justa />
+            <p className="lp-invest__preco"><small>{oferta.preco.replace(/[\d.,]+$/, '').trim()}</small>{oferta.preco.match(/[\d.,]+$/)?.[0]}</p>
           </div>
           <p className="lp-invest__detalhe">
-            {OFERTA.parcelas ? <strong>{OFERTA.parcelas}</strong> : `${OFERTA.acessoPor} de acesso, pagamento único`}
+            {oferta.parcelas ? <strong>{oferta.parcelas}</strong> : `${OFERTA.acessoPor} de acesso, pagamento único`}
           </p>
-          {OFERTA.reforco && <p className="lp-invest__reforco">{OFERTA.reforco}</p>}
+          {oferta.reforco && <p className="lp-invest__reforco">{oferta.reforco}</p>}
           </div>
           <div className="lp-ticket__corte" aria-hidden="true" />
           <div className="lp-ticket__base">
@@ -1071,6 +1072,6 @@ export default function AcervoPage({ checkoutUrl = OFERTA.checkoutUrl }) {
       })()}
 
     </div>
-    </CheckoutContext.Provider>
+    </OfertaContext.Provider>
   )
 }
