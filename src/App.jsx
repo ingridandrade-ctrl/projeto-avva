@@ -12,7 +12,7 @@ import FormFlora from './pages/FormFlora'
 const ACERVO_V2 = {
   preco: 'R$ 67',
   reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 67 / 365 = R$ 0,18
-  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: confirmar que esse checkout cobra R$ 67
+  checkoutUrl: 'https://pay.cakto.com.br/38gyimx',
 }
 
 
