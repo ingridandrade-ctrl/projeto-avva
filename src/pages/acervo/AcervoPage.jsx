@@ -292,21 +292,15 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest 
 
 // Miniatura do "Fazer a minha versão": os mesmos passos e opções do painel
 // real, pra pessoa ver o que vai encontrar lá dentro
-// Mock do filtro por tipo de negócio: a pessoa toca e vê o resultado mudar
+// Mock do filtro por tipo de negócio: só ilustra, muda de cor ao passar o mouse
 const TIPOS_FILTRO = ['Infoproduto', 'E-commerce', 'Negócio local', 'Serviço']
 function FiltroTipos() {
-  const [tipo, setTipo] = useState('')
   return (
-    <div className="lp-filtro lp-filtro--tipos" role="group" aria-label="Filtrar por tipo de negócio">
+    <div className="lp-filtro lp-filtro--tipos" aria-hidden="true">
       <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
       <div className="lp-filtro__chips">
-        {TIPOS_FILTRO.map(t => (
-          <button type="button" key={t} className={t === tipo ? 'is-on' : ''} aria-pressed={t === tipo} onClick={() => setTipo(t === tipo ? '' : t)}>{t}</button>
-        ))}
+        {TIPOS_FILTRO.map(t => <span key={t}>{t}</span>)}
       </div>
-      <p className="lp-filtro__resultado" aria-live="polite">
-        {tipo ? <>Mostrando só os anúncios pra <strong>{tipo.toLowerCase()}</strong></> : 'Toque no seu tipo de negócio pra ver'}
-      </p>
     </div>
   )
 }
@@ -615,15 +609,29 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">02</span>
               <h3>Dentro de cada coleção, <br className="lp-br-d" />você filtra pelo <strong>seu tipo de&nbsp;negócio.</strong></h3>
-              <p>Você acessa a coleção, filtra pelo seu tipo de negócio e já cai nos melhores anúncios voltados pro que você vende. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
+              <p>Você escolhe o seu tipo de negócio e vê só os anúncios que fazem sentido pra quem vende o mesmo que você. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
             </Reveal>
             <Reveal delay={80}><FiltroTipos /></Reveal>
           </div>
 
-          {/* 3. A ferramenta, embaixo de cada anúncio */}
+          {/* 3. A análise de cada anúncio */}
           <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">03</span>
+              <h3>Cada anúncio vem com a análise <br className="lp-br-d" /><strong>de por que ele&nbsp;funciona.</strong></h3>
+              <p>Ao lado de cada anúncio, a gente explica o que ele faz pra prender a atenção, como constrói a confiança e por que a pessoa clica. Em poucas linhas, pra você entender e aplicar no&nbsp;seu.</p>
+            </Reveal>
+            <Reveal className="lp-filtro lp-filtro--analise" delay={80} aria-hidden="true">
+              <span className="lp-filtro__rotulo">Por que funciona</span>
+              <p className="lp-filtro__analise">{ESPIADINHA[2].analysis.split('\n')[0]}</p>
+              <p className="lp-filtro__aplicar"><strong>Pra aplicar:</strong> {ESPIADINHA[2].analysis.split('Pra aplicar: ')[1].split('. ')[0]}.</p>
+            </Reveal>
+          </div>
+
+          {/* 4. A ferramenta, embaixo de cada anúncio */}
+          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
+            <Reveal className="lp-dentro__texto">
+              <span className="lp-dentro__num">04</span>
               <h3>Em cada anúncio, a nossa ferramenta <br className="lp-br-d" /><strong>prepara o&nbsp;prompt pra&nbsp;você.</strong></h3>
               <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no&nbsp;Claude.</p>
             </Reveal>
@@ -638,10 +646,10 @@ export default function AcervoPage() {
             </Reveal>
           </div>
 
-          {/* 4. Plataforma viva, no celular */}
+          {/* 5. Plataforma viva, no celular */}
           <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">04</span>
+              <span className="lp-dentro__num">05</span>
               <h3>Uma plataforma viva, <br className="lp-br-d" /><strong>aberta no seu&nbsp;celular.</strong></h3>
               <p>Anúncios novos entram no acervo, garimpados e analisados pela gente. Você abre no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
             </Reveal>
