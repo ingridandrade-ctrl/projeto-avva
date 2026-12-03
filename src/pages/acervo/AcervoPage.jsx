@@ -638,19 +638,6 @@ export default function AcervoPage({ oferta: ofertaProp }) {
               <h3>Cada anúncio vem <strong>com uma análise.</strong></h3>
               <p>A análise explica como o anúncio foi pensado, por que ele funciona e, no final, como você pode aplicar no seu negócio.</p>
             </Reveal>
-            <Reveal className="lp-dentro__visual" delay={80}>
-              <div className="lp-papel" aria-hidden="true">
-                <div className="lp-papel__titulo">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
-                  <span>Por que funciona</span>
-                </div>
-                <p className="lp-papel__texto">Como o anúncio foi pensado e por que ele funciona.</p>
-                <div className="lp-papel__aplicar">
-                  <strong>Pra aplicar:</strong>
-                  <p className="lp-papel__texto">Como você pode aplicar no seu negócio.</p>
-                </div>
-              </div>
-            </Reveal>
           </div>
 
           {/* A ferramenta, embaixo de cada anúncio */}
