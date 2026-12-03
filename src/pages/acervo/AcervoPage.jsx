@@ -292,17 +292,30 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest 
 
 // Miniatura do "Fazer a minha versão": os mesmos passos e opções do painel
 // real, pra pessoa ver o que vai encontrar lá dentro
-// Mock do filtro por tipo de negócio: só ilustra, muda de cor ao passar o mouse
+// Filtro por tipo de negócio: botões soltos, clicáveis, sem seleção inicial
 const TIPOS_FILTRO = ['Infoproduto', 'E-commerce', 'Negócio local', 'Serviço']
 function FiltroTipos() {
+  const [tipo, setTipo] = useState('')
   return (
-    <div className="lp-filtro lp-filtro--tipos" aria-hidden="true">
-      <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
-      <div className="lp-filtro__chips">
-        {TIPOS_FILTRO.map(t => <span key={t}>{t}</span>)}
+    <div className="lp-tipos" role="group" aria-label="Filtrar por tipo de negócio">
+      <span className="lp-tipos__rotulo">Filtrar por tipo de negócio</span>
+      <div className="lp-tipos__botoes">
+        {TIPOS_FILTRO.map(t => (
+          <button type="button" key={t} className={t === tipo ? 'is-on' : ''} aria-pressed={t === tipo} onClick={() => setTipo(t === tipo ? '' : t)}>{t}</button>
+        ))}
       </div>
     </div>
   )
+}
+
+// Linhas curtas dos cards das coleções (na seção "O que você vai encontrar")
+const LINHAS_COLECOES = {
+  'ser-descoberta': 'Pra quem ainda não te conhece',
+  'captar-leads': 'Cadastros pro seu evento, lançamento ou lista',
+  'mostrar-que-voce-entende': 'Autoridade e confiança',
+  'provar-que-funciona': 'Prova social e resultado real',
+  'quebrar-o-mas': 'As objeções e os motivos pra adiar',
+  'vender-agora': 'Oferta direta e remarketing',
 }
 
 function PainelIA() {
@@ -566,7 +579,7 @@ export default function AcervoPage() {
             <h2 className="lp-titulo lp-titulo--grande">
               O que você vai<br /><strong>encontrar no acervo.</strong>
             </h2>
-            <p>O acervo é uma plataforma com os melhores anúncios do mercado, organizados por objetivo e com filtro por tipo de negócio. Pra você que já anuncia ou quer começar a&nbsp;anunciar.</p>
+            <p>O acervo é uma plataforma com os melhores anúncios do digital, separados por objetivo e por tipo de negócio, e uma ferramenta pra você fazer a sua versão de cada um. Pra você que já anuncia ou quer começar a&nbsp;anunciar.</p>
           </Reveal>
 
           <Reveal className="lp-dentro__mock" delay={100}>
@@ -592,79 +605,77 @@ export default function AcervoPage() {
               )}
           </Reveal>
 
-          {/* 1. Coleções: a frase + as capas reais */}
+          {/* Coleções */}
           <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">01</span>
               <h3>{OFERTA.totalColecoes} coleções, uma pra cada <strong>momento da venda.</strong></h3>
-              <p>De atrair seguidores a vender agora, com anúncios em vídeo, imagem e&nbsp;carrossel.</p>
+              <p>De atrair seguidores a vender agora, com anúncios em vídeo, imagem e carrossel.</p>
             </Reveal>
             <ol className="lp-cards">
-              {COLECOES.map((c, i) => <CardColecao key={c.slug} c={c} index={i} />)}
+              {COLECOES.filter(c => c.slug !== 'melhores-do-mes').map((c, i) => <CardColecao key={c.slug} c={{ ...c, subtitulo: LINHAS_COLECOES[c.slug] || c.subtitulo }} index={i} />)}
             </ol>
           </div>
 
-          {/* 2. Filtro por tipo de negócio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
+          {/* Filtro por tipo de negócio */}
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">02</span>
-              <h3>Dentro de cada coleção, <br className="lp-br-d" />você filtra pelo <strong>seu tipo de&nbsp;negócio.</strong></h3>
-              <p>Você escolhe o seu tipo de negócio e vê só os anúncios que fazem sentido pra quem vende o mesmo que você. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
+              <h3>Dentro de cada coleção, você filtra pelo <strong>seu tipo de negócio.</strong></h3>
+              <p>Você marca o seu tipo de negócio e vê só os anúncios de quem vende algo parecido com você. Sem precisar ficar garimpando na sua pasta de salvos do Instagram.</p>
             </Reveal>
-            <Reveal delay={80}><FiltroTipos /></Reveal>
+            <Reveal className="lp-dentro__visual lp-dentro__visual--largo" delay={80}><FiltroTipos /></Reveal>
           </div>
 
-          {/* 3. A análise de cada anúncio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
+          {/* A análise de cada anúncio */}
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">03</span>
-              <h3>Cada anúncio vem com a análise <br className="lp-br-d" /><strong>de por que ele&nbsp;funciona.</strong></h3>
-              <p>Ao lado de cada anúncio, a gente explica o que ele faz pra prender a atenção, como constrói a confiança e por que a pessoa clica. Em poucas linhas, pra você entender e aplicar no&nbsp;seu.</p>
+              <h3>Cada anúncio vem com a análise <strong>de por que ele funciona.</strong></h3>
+              <p>Ao lado de cada anúncio, a análise explica como ele foi pensado, do começo ao fim. Pra você entender e aplicar no seu.</p>
             </Reveal>
-            <Reveal className="lp-filtro lp-filtro--analise" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Ao lado de cada anúncio</span>
-              <ul className="lp-filtro__passos">
-                <li>Por que ele funciona</li>
-                <li>O que a pessoa pensa quando vê</li>
-                <li>O que a peça prova sobre quem anuncia</li>
-                <li>Pra aplicar no seu negócio</li>
-              </ul>
-            </Reveal>
-          </div>
-
-          {/* 4. A ferramenta, embaixo de cada anúncio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
-            <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">04</span>
-              <h3>Em cada anúncio, a nossa ferramenta <br className="lp-br-d" /><strong>prepara o&nbsp;prompt pra&nbsp;você.</strong></h3>
-              <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no&nbsp;Claude.</p>
-            </Reveal>
-            <Reveal className="lp-filtro lp-filtro--ferramenta" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Embaixo da análise</span>
-              <span className="lp-filtro__botao">✦ Fazer a minha versão <small>com IA</small></span>
-              <ul className="lp-filtro__passos">
-                <li>A análise desse anúncio</li>
-                <li>A sua ficha, preenchida uma vez</li>
-                <li>Prompt pronto pra copiar</li>
-              </ul>
+            <Reveal className="lp-dentro__visual" delay={80}>
+              <div className="lp-papel" aria-hidden="true">
+                <div className="lp-papel__titulo">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+                  <span>Por que funciona</span>
+                </div>
+                <div className="lp-papel__texto"><i /><i /><i /><i /><i /></div>
+                <div className="lp-papel__aplicar">
+                  <strong>Pra aplicar:</strong>
+                  <div className="lp-papel__texto"><i /><i /></div>
+                </div>
+              </div>
             </Reveal>
           </div>
 
-          {/* 5. Plataforma viva, no celular */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
+          {/* A ferramenta, embaixo de cada anúncio */}
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">05</span>
-              <h3>Uma plataforma viva, <br className="lp-br-d" /><strong>aberta no seu&nbsp;celular.</strong></h3>
-              <p>Anúncios novos entram no acervo, garimpados e analisados pela gente. Você abre no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
+              <h3>Em cada anúncio, a nossa ferramenta <strong>prepara o prompt pra você.</strong></h3>
+              <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no Claude.</p>
             </Reveal>
-            <Reveal className="lp-filtro lp-filtro--novos" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Novos no acervo</span>
-              <ul className="lp-filtro__lista">
-                <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
-                <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
-                <li><span>Anúncio desenhado à mão para atrair seguidores</span><em>Novo</em></li>
-              </ul>
-              <p className="lp-filtro__resultado">Anúncios novos, analisados um por um</p>
+            <Reveal className="lp-dentro__visual" delay={80}>
+              <div className="lp-botao-mock" aria-hidden="true">
+                <span className="lp-botao-mock__rotulo">Por que funciona</span>
+                <div className="lp-botao-mock__linhas"><i /><i /><i /><i /></div>
+                <span className="lp-botao-mock__botao">✦ Fazer a minha versão <small>com IA</small></span>
+                <p className="lp-botao-mock__nota">O botão fica logo abaixo da análise, em todo anúncio.</p>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Plataforma viva, no celular */}
+          <div className="lp-dentro__bloco">
+            <Reveal className="lp-dentro__texto">
+              <h3>Uma plataforma viva, <strong>aberta no seu celular.</strong></h3>
+              <p>Anúncios novos entram no acervo, garimpados e analisados por quem entende do assunto. E todo mês os melhores anúncios do momento ganham uma coleção só deles, a Melhores do mês.</p>
+            </Reveal>
+            <Reveal className="lp-dentro__visual" delay={80}>
+              <div className="lp-vivo" aria-hidden="true">
+                <div className="lp-vivo__mes">
+                  <span className="lp-vivo__kicker">Todo mês</span>
+                  <strong>Melhores do mês</strong>
+                  <span className="lp-vivo__linha">Curadoria nova todo mês</span>
+                </div>
+              </div>
             </Reveal>
           </div>
         </div>
