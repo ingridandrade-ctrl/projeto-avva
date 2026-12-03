@@ -17,6 +17,12 @@ const ACERVO_FLORA = {
   checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: link de checkout da Flora
 }
 
+// Oferta da página de afiliados (/acervo-de-anuncios-afiliados). Mesmo preço da Flora.
+const ACERVO_AFILIADOS = {
+  ...ACERVO_FLORA,
+  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: link de checkout dos afiliados
+}
+
 // Code-splitting: cada área baixa seu código só quando acessada
 const AdminLayout = lazy(() => import('./components/layout/AdminLayout'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
@@ -84,6 +90,8 @@ export default function App() {
             <Route path="/acervo-de-anuncios" element={<AcervoPage />} />
             {/* Versão da Flora: a mesma página, só com preço e checkout próprios (AJUSTAR os valores e o link) */}
             <Route path="/acervo-de-anuncios-flora" element={<AcervoPage oferta={ACERVO_FLORA} />} />
+            {/* Versão pra afiliados: a mesma página, com R$ 87 e o checkout de afiliados */}
+            <Route path="/acervo-de-anuncios-afiliados" element={<AcervoPage oferta={ACERVO_AFILIADOS} />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
             {/* Endereço digitado com acento também chega na página */}
             <Route path="/acervo-de-anúncios" element={<Navigate to="/acervo-de-anuncios" replace />} />
