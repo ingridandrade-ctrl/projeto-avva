@@ -637,12 +637,11 @@ export default function AcervoPage() {
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
                   <span>Por que funciona</span>
                 </div>
-                <ul className="lp-papel__lista">
-                  <li>Por que ele funciona</li>
-                  <li>O que a pessoa pensa quando vê</li>
-                  <li>O que a peça prova sobre quem anuncia</li>
-                  <li>Pra aplicar no seu negócio</li>
-                </ul>
+                <div className="lp-papel__texto"><i /><i /><i /><i /><i /></div>
+                <div className="lp-papel__aplicar">
+                  <strong>Pra aplicar:</strong>
+                  <div className="lp-papel__texto"><i /><i /></div>
+                </div>
               </div>
             </Reveal>
           </div>
