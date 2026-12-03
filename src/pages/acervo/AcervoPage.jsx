@@ -643,7 +643,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           {/* A ferramenta, embaixo de cada anúncio */}
           <div className="lp-dentro__bloco lp-dentro__bloco--texto">
             <Reveal className="lp-dentro__texto">
-              <h3>Uma ferramenta pronta pra replicar <strong>o anúncio no seu negócio.</strong></h3>
+              <h3>Uma ferramenta pronta pra adaptar <strong>os anúncios ao seu negócio.</strong></h3>
               <p>Dentro de cada anúncio, embaixo da análise, você encontra o botão Fazer a minha versão. É só preencher a ficha do seu negócio e a ferramenta cria um prompt pronto pra adaptar aquele anúncio à sua comunicação.</p>
             </Reveal>
           </div>
