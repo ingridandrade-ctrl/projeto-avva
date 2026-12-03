@@ -8,14 +8,6 @@ import LoginPage from './pages/login/LoginPage'
 import MemberDashboard from './pages/dashboard/MemberDashboard'
 import FormFlora from './pages/FormFlora'
 
-// Oferta da página da Flora (/acervo-de-anuncios-flora). O que não estiver aqui vem da página principal.
-const ACERVO_FLORA = {
-  preco: 'R$ 87',
-  precoDe: 'R$ 127',       // valor cheio riscado ('' esconde)
-  precoNota: 'Preço de lançamento',
-  reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
-  checkoutUrl: 'https://pay.cakto.com.br/44r6vky',
-}
 
 
 // Code-splitting: cada área baixa seu código só quando acessada
@@ -83,8 +75,7 @@ export default function App() {
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
             <Route path="/acervo-de-anuncios" element={<AcervoPage />} />
-            {/* Versão da Flora: a mesma página, só com preço e checkout próprios (AJUSTAR os valores e o link) */}
-            <Route path="/acervo-de-anuncios-flora" element={<AcervoPage oferta={ACERVO_FLORA} />} />
+            <Route path="/acervo-de-anuncios-flora" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo-de-anuncios-afiliados" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
             {/* Endereço digitado com acento também chega na página */}

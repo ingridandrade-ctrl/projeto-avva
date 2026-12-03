@@ -18,12 +18,12 @@ import './AcervoPage.css'
 const OfertaContext = createContext(null)
 
 const OFERTA = {
-  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4',
+  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4_1253735',
   precoDe: 'R$ 127',   // valor cheio, aparece riscado acima do preço ('' esconde)
-  preco: 'R$ 67',
+  preco: 'R$ 87',
   precoNota: 'Preço de lançamento', // etiqueta ao lado do preço ('' esconde)
   parcelas: '',        // AJUSTAR: parcelamento do checkout, ex.: 'ou 9x de R$ 11,38' ('' esconde)
-  reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.',
+  reforco: 'Dá menos de R$ 0,25 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 87 / 365 = R$ 0,24
   garantiaDias: 7,
   acessoPor: '1 ano',
   totalColecoes: 6,
