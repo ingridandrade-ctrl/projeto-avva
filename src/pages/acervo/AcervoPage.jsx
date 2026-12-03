@@ -167,20 +167,20 @@ Pra aplicar: crie uma meta pública de vendas e conte para a sua cliente, para e
   {
     id: 'espiada-3',
     marca: '03',
-    title: 'Pedro Sobral: caixinha de pergunta respondida com número',
-    tipo: 'Imagem estática · Infoproduto',
-    colecao: 'Melhores de Agosto 2026',
+    title: 'Engenheira: anúncio desenhado à mão para atrair seguidores',
+    tipo: 'Imagem estática · Serviço',
+    colecao: 'Melhores de Novembro 2026',
     media_type: 'image',
-    niches: ['infoproduto'],
-    objectives: ['vender'],
-    drive_url: 'https://drive.google.com/file/d/1_N96o46TeKGDO9npxoUsK80aG1UlHsbJ/view',
-    analysis: `O Pedro Sobral usa uma caixinha de pergunta para responder a dúvida de quem está quase entrando no Protocolo 30k e ainda hesita: como eu sei que o Protocolo 30k vai funcionar pra mim.
+    niches: ['servico'],
+    objectives: ['ser-descoberta'],
+    drive_url: 'https://drive.google.com/file/d/10Z846iz5PoPMkWUpy1iBQs5x4lPUjIy-/view',
+    analysis: `No meio de tanto anúncio feito com IA, ela aparece com um desenho feito à mão numa folha de papel. E ainda faz uma sátira: tô cansada de anúncios feitos com IA, aqui tá o meu. É engraçado e prende a atenção porque fala de algo que todo mundo que tá no Instagram reconhece, um monte de anúncio feito com IA. Então prende a atenção até de quem não está procurando o serviço dela.
 
-Como a pergunta parece ter vindo de um seguidor, o tom muda. A pessoa que tem a mesma dúvida lê a resposta como uma conversa entre o Pedro e alguém igual a ela, bem longe de um argumento de venda.
+O desenho simples também mostra que tem uma pessoa de verdade ali, com humor e sem pose, e isso aproxima num serviço técnico como engenharia. E explica o que ela faz sem complicar: o terreno vazio e depois a casa pronta. Qualquer pessoa entende, sem termo técnico e sem texto longo.
 
-A resposta vem com um número exato, 4.855 gestores de tráfego atuantes que validaram o protocolo. Um número quebrado assim parece contado um por um, e o atuantes diz que são pessoas que trabalham com isso de verdade, como quem perguntou. Depois ele diz que é altamente improvável que pro SEU caso não funcione, com o seu em letra maiúscula, como quem olha nos olhos da pessoa. A foto dele de perto, olhando de lado com um meio sorriso, completa com a segurança de quem não se preocupa com essa dúvida.
+No fim, pode me chamar, do jeito que a gente fala com uma conhecida. Não tem preço nem oferta, porque a ideia é ela ser vista e lembrada, e não vender naquele momento.
 
-Pra aplicar: pegue a pergunta que mais aparece antes da compra, aquela de será que funciona para mim, e responda com o número mais concreto que você tiver sobre quem já usou o seu método. Mostre que essas pessoas estão no mesmo lugar que a sua cliente.`,
+Pra aplicar: pense no que todo mundo do seu mercado está fazendo igual e faça de um jeito que a própria peça brinque com isso. Use a simplicidade a seu favor: mostre o que você faz num antes e depois que qualquer pessoa entenda, deixe a sua personalidade aparecer e termine com um convite informal, como você falaria pessoalmente.`,
   },
 ]
 
@@ -292,21 +292,15 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...rest 
 
 // Miniatura do "Fazer a minha versão": os mesmos passos e opções do painel
 // real, pra pessoa ver o que vai encontrar lá dentro
-// Mock do filtro por tipo de negócio: a pessoa toca e vê o resultado mudar
+// Mock do filtro por tipo de negócio: só ilustra, muda de cor ao passar o mouse
 const TIPOS_FILTRO = ['Infoproduto', 'E-commerce', 'Negócio local', 'Serviço']
 function FiltroTipos() {
-  const [tipo, setTipo] = useState('')
   return (
-    <div className="lp-filtro lp-filtro--tipos" role="group" aria-label="Filtrar por tipo de negócio">
+    <div className="lp-filtro lp-filtro--tipos" aria-hidden="true">
       <span className="lp-filtro__rotulo">Filtrar por tipo de negócio</span>
       <div className="lp-filtro__chips">
-        {TIPOS_FILTRO.map(t => (
-          <button type="button" key={t} className={t === tipo ? 'is-on' : ''} aria-pressed={t === tipo} onClick={() => setTipo(t === tipo ? '' : t)}>{t}</button>
-        ))}
+        {TIPOS_FILTRO.map(t => <span key={t}>{t}</span>)}
       </div>
-      <p className="lp-filtro__resultado" aria-live="polite">
-        {tipo ? <>Mostrando só os anúncios pra <strong>{tipo.toLowerCase()}</strong></> : 'Toque no seu tipo de negócio pra ver'}
-      </p>
     </div>
   )
 }
@@ -408,8 +402,6 @@ function CardColecao({ c, index }) {
   return (
     <Reveal as="li" className={`lp-card ${index % 2 ? 'lp-card--teal' : 'lp-card--terra'}`} delay={index * 60}>
       <div ref={ref} className="lp-card__tilt" onMouseMove={move} onMouseLeave={leave}>
-        <span className="lp-card__kicker">{c.kicker}</span>
-        <span className="lp-card__orbita" aria-hidden="true"><i>✦</i></span>
         <h3>{c.titulo}</h3>
         <p>{c.subtitulo}</p>
       </div>
@@ -605,7 +597,7 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">01</span>
               <h3>{OFERTA.totalColecoes} coleções, uma pra cada <strong>momento da venda.</strong></h3>
-              <p>De atrair seguidores a vender agora, em vídeo, imagem e carrossel. Você escolhe o seu objetivo e acessa uma curadoria feita pro seu negócio. Além disso, todo mês os melhores anúncios do momento viram parte da coleção Melhores&nbsp;do&nbsp;mês.</p>
+              <p>De atrair seguidores a vender agora, com anúncios em vídeo, imagem e&nbsp;carrossel.</p>
             </Reveal>
             <ol className="lp-cards">
               {COLECOES.map((c, i) => <CardColecao key={c.slug} c={c} index={i} />)}
@@ -617,15 +609,33 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">02</span>
               <h3>Dentro de cada coleção, <br className="lp-br-d" />você filtra pelo <strong>seu tipo de&nbsp;negócio.</strong></h3>
-              <p>Você acessa a coleção, filtra pelo seu tipo de negócio e já cai nos melhores anúncios voltados pro que você vende. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
+              <p>Você escolhe o seu tipo de negócio e vê só os anúncios que fazem sentido pra quem vende o mesmo que você. Sem precisar ficar garimpando na sua pasta de salvos do&nbsp;Instagram.</p>
             </Reveal>
             <Reveal delay={80}><FiltroTipos /></Reveal>
           </div>
 
-          {/* 3. A ferramenta, embaixo de cada anúncio */}
+          {/* 3. A análise de cada anúncio */}
           <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">03</span>
+              <h3>Cada anúncio vem com a análise <br className="lp-br-d" /><strong>de por que ele&nbsp;funciona.</strong></h3>
+              <p>Ao lado de cada anúncio, a gente explica o que ele faz pra prender a atenção, como constrói a confiança e por que a pessoa clica. Em poucas linhas, pra você entender e aplicar no&nbsp;seu.</p>
+            </Reveal>
+            <Reveal className="lp-filtro lp-filtro--analise" delay={80} aria-hidden="true">
+              <span className="lp-filtro__rotulo">Ao lado de cada anúncio</span>
+              <ul className="lp-filtro__passos">
+                <li>Por que ele funciona</li>
+                <li>O que a pessoa pensa quando vê</li>
+                <li>O que a peça prova sobre quem anuncia</li>
+                <li>Pra aplicar no seu negócio</li>
+              </ul>
+            </Reveal>
+          </div>
+
+          {/* 4. A ferramenta, embaixo de cada anúncio */}
+          <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
+            <Reveal className="lp-dentro__texto">
+              <span className="lp-dentro__num">04</span>
               <h3>Em cada anúncio, a nossa ferramenta <br className="lp-br-d" /><strong>prepara o&nbsp;prompt pra&nbsp;você.</strong></h3>
               <p>Embaixo de cada análise tem o botão Fazer a minha versão. Você preenche a sua ficha uma vez e a ferramenta junta a análise daquele anúncio com o seu negócio num prompt pronto pra abrir no ChatGPT ou no&nbsp;Claude.</p>
             </Reveal>
@@ -640,10 +650,10 @@ export default function AcervoPage() {
             </Reveal>
           </div>
 
-          {/* 4. Plataforma viva, no celular */}
+          {/* 5. Plataforma viva, no celular */}
           <div className="lp-dentro__bloco lp-dentro__bloco--filtro">
             <Reveal className="lp-dentro__texto">
-              <span className="lp-dentro__num">04</span>
+              <span className="lp-dentro__num">05</span>
               <h3>Uma plataforma viva, <br className="lp-br-d" /><strong>aberta no seu&nbsp;celular.</strong></h3>
               <p>Anúncios novos entram no acervo, garimpados e analisados pela gente. Você abre no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
             </Reveal>
@@ -652,7 +662,7 @@ export default function AcervoPage() {
               <ul className="lp-filtro__lista">
                 <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
                 <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
-                <li><span>Caixinha de pergunta respondida com número</span><em>Novo</em></li>
+                <li><span>Anúncio desenhado à mão para atrair seguidores</span><em>Novo</em></li>
               </ul>
               <p className="lp-filtro__resultado">Anúncios novos, analisados um por um</p>
             </Reveal>
@@ -928,19 +938,16 @@ export default function AcervoPage() {
             <span className="lp-pill">Quem faz o acervo</span>
             <h2 className="lp-titulo lp-titulo--grande lp-quem__nomes">Flora Tavares <em>&amp;</em> Ingrid Andrade</h2>
             <p className="lp-quem__lead">
-              Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego, crias dos bastidores</strong> e&nbsp;geminianas.
+              Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego e crias dos&nbsp;bastidores.</strong>
             </p>
             <p>
-              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadoras de serviço, infoprodutoras e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido. O acervo une a nossa expertise num lugar só, pra você aproveitar o que levamos anos pra aprender.
+              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadoras de serviço, infoprodutoras e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido.
             </p>
             <p>
-              Nós nos conhecemos em 2024, dentro do Subido Pro, e logo descobrimos que <strong>quase fomos separadas na maternidade</strong>: uma nasceu no dia 28 e a outra no dia 29 de maio de 1995. Desde então, a amizade só cresceu, e o sonho de criar algo juntas também. Desse sonho nasceu o acervo.
+              O acervo nasceu dessa experiência. É a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto, e aproveitar o que levamos anos pra aprender.
             </p>
             <p>
-              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto.
-            </p>
-            <p>
-              A gente acredita em entregar pronto, mas também em desenvolver a sua leitura, por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
+              Acreditamos em entregar pronto, mas também em desenvolver a sua leitura. Por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
             </p>
           </Reveal>
         </div>
