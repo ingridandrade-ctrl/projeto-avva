@@ -652,7 +652,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
               <h3>Uma plataforma viva, <strong>aberta no seu celular.</strong></h3>
-              <p>Anúncios novos entram no acervo, garimpados e analisados por quem entende do assunto. E todo mês os melhores anúncios do momento ganham uma coleção só deles, a Melhores do mês.</p>
+              <p>O acervo está sempre sendo atualizado, com anúncios garimpados e analisados por quem entende do assunto. E todo mês os melhores anúncios do momento ganham uma coleção só deles, a Melhores do mês.</p>
             </Reveal>
             <Reveal className="lp-dentro__visual" delay={80}>
               <div className="lp-vivo" aria-hidden="true">
