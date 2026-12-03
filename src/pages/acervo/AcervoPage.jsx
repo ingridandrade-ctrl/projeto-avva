@@ -928,19 +928,16 @@ export default function AcervoPage() {
             <span className="lp-pill">Quem faz o acervo</span>
             <h2 className="lp-titulo lp-titulo--grande lp-quem__nomes">Flora Tavares <em>&amp;</em> Ingrid Andrade</h2>
             <p className="lp-quem__lead">
-              Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego, crias dos bastidores</strong> e&nbsp;geminianas.
+              Amigas da vida, parceiras de projetos, <strong>estrategistas digitais, gestoras de tráfego e crias dos&nbsp;bastidores.</strong>
             </p>
             <p>
-              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadoras de serviço, infoprodutoras e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido. O acervo une a nossa expertise num lugar só, pra você aproveitar o que levamos anos pra aprender.
+              <strong>Há mais de 6 anos</strong> trabalhamos com tráfego pago e estratégia digital para negócios locais, prestadoras de serviço, infoprodutoras e e-commerce. Nesse tempo, vimos de perto <strong>o que faz um anúncio vender</strong> e o que faz ele passar batido.
             </p>
             <p>
-              Nós nos conhecemos em 2024, dentro do Subido Pro, e logo descobrimos que <strong>quase fomos separadas na maternidade</strong>: uma nasceu no dia 28 e a outra no dia 29 de maio de 1995. Desde então, a amizade só cresceu, e o sonho de criar algo juntas também. Desse sonho nasceu o acervo.
+              O acervo nasceu dessa experiência. É a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto, e aproveitar o que levamos anos pra aprender.
             </p>
             <p>
-              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto.
-            </p>
-            <p>
-              A gente acredita em entregar pronto, mas também em desenvolver a sua leitura, por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
+              Acreditamos em entregar pronto, mas também em desenvolver a sua leitura. Por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
             </p>
           </Reveal>
         </div>
