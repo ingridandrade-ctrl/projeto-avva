@@ -644,10 +644,10 @@ export default function AcervoPage({ oferta: ofertaProp }) {
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
                   <span>Por que funciona</span>
                 </div>
-                <p className="lp-papel__texto">O anúncio abre com uma frase que a cliente já disse pra si mesma, e ela se vê ali antes de saber o que está sendo vendido. A prova vem depois, com um número que dá pra conferir. E o convite do fim pede só o próximo passo, sem compromisso.</p>
+                <p className="lp-papel__texto">Aqui a gente explica o anúncio em conversa: o que cada frase e cada imagem quer dizer, o que a pessoa pensa quando vê e o que a peça prova sobre quem anuncia.</p>
                 <div className="lp-papel__aplicar">
                   <strong>Pra aplicar:</strong>
-                  <p className="lp-papel__texto">Comece pela frase que a sua cliente usa quando descreve o problema, mostre uma prova real e feche com um convite simples.</p>
+                  <p className="lp-papel__texto">Toda análise termina com o passo a passo pra você montar o mesmo anúncio no seu negócio.</p>
                 </div>
               </div>
             </Reveal>
@@ -662,7 +662,7 @@ export default function AcervoPage({ oferta: ofertaProp }) {
             <Reveal className="lp-dentro__visual" delay={80}>
               <div className="lp-botao-mock" aria-hidden="true">
                 <span className="lp-botao-mock__rotulo">Por que funciona</span>
-                <p className="lp-botao-mock__texto">A prova vem depois, com um número que dá pra conferir. E o convite do fim pede só o próximo passo, sem compromisso.</p>
+                <p className="lp-botao-mock__texto">A análise do anúncio, em conversa, do começo ao fim. E logo abaixo dela, o botão.</p>
                 <span className="lp-botao-mock__botao">✦ Fazer a minha versão <small>com IA</small></span>
                 <p className="lp-botao-mock__nota">O botão fica logo abaixo da análise, em todo anúncio.</p>
               </div>
