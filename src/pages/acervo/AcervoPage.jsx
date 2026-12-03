@@ -553,10 +553,10 @@ export default function AcervoPage() {
             <img className="lp-logomarca" src="/acervo/logo.webp" alt="acervo de anúncios" width="1140" height="970" fetchPriority="high" />
           </div>
           <h1 className="lp-hero__frase">
-            Acesse a curadoria dos melhores <br className="lp-br-d" />anúncios do digital e adapte <br className="lp-br-d" />pro seu negócio <em>em poucos&nbsp;cliques.</em>
+            Acesse a curadoria dos <br className="lp-br-d" />melhores anúncios do digital <br className="lp-br-d" />e crie os seus <em>em poucos&nbsp;cliques.</em>
           </h1>
           <p className="lp-hero__destaque">
-            No acervo você entende a lógica dos anúncios que vendem e transforma as suas referências favoritas em anúncios pro seu negócio, com uma ferramenta que escreve a sua versão <strong>em&nbsp;poucos&nbsp;cliques.</strong>
+            Chega de testar 300 anúncios pra 1 dar certo. No acervo, você acessa <strong>anúncios validados</strong>, com filtro por nicho e objetivo, e a ferramenta que adapta cada um pro seu&nbsp;negócio.
           </p>
           <Cta>Quero o acervo</Cta>
           <p className="lp-hero__nota">Tudo pelo celular, com acesso imediato<span className="lp-so-d"> · </span><br className="lp-br-m" />Pagamento único · {OFERTA.acessoPor} de acesso</p>
