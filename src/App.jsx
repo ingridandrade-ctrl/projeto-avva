@@ -8,6 +8,13 @@ import LoginPage from './pages/login/LoginPage'
 import MemberDashboard from './pages/dashboard/MemberDashboard'
 import FormFlora from './pages/FormFlora'
 
+// Versão 2 da página do acervo (/acervo-de-anuncios-2), a dos anúncios. O que não estiver aqui vem da versão 1.
+const ACERVO_V2 = {
+  preco: 'R$ 67',
+  reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 67 / 365 = R$ 0,18
+  checkoutUrl: 'https://pay.cakto.com.br/kcpowk4', // AJUSTAR: confirmar que esse checkout cobra R$ 67
+}
+
 
 
 // Code-splitting: cada área baixa seu código só quando acessada
@@ -74,9 +81,9 @@ export default function App() {
             <Route path="/aplicacao/dashboard" element={<Navigate to="/admin/mentoria" replace />} />
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
-            {/* Teste A/B: /acervo-de-anuncios é a versão A; /acervo-de-anuncios-b é a B (AJUSTAR o que muda na B) */}
-            <Route path="/acervo-de-anuncios" element={<AcervoPage variante="a" />} />
-            <Route path="/acervo-de-anuncios-b" element={<AcervoPage variante="b" />} />
+            {/* Teste A/B: /acervo-de-anuncios é a versão 1 (oficial, R$ 87); /acervo-de-anuncios-2 é a versão 2, usada nos anúncios (R$ 67) */}
+            <Route path="/acervo-de-anuncios" element={<AcervoPage variante="1" />} />
+            <Route path="/acervo-de-anuncios-2" element={<AcervoPage variante="2" oferta={ACERVO_V2} />} />
             <Route path="/acervo-de-anuncios-flora" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo-de-anuncios-afiliados" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />

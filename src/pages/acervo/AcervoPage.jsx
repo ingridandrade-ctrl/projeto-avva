@@ -502,7 +502,7 @@ function montarCheckout(base, variante, search) {
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota.
 // `variante` identifica a versão no teste A/B: vai no utm_content do checkout e no evento de página.
-export default function AcervoPage({ oferta: ofertaProp, variante = 'a' }) {
+export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
   const { search } = useLocation()
   const oferta = { ...OFERTA, ...ofertaProp }
   oferta.checkoutUrl = montarCheckout(oferta.checkoutUrl, variante, search)
