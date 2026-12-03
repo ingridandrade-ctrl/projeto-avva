@@ -162,6 +162,8 @@
 .lp-dentro__texto { max-width: 600px; margin: 0 auto; text-align: center; }
 .lp-dentro__visual { width: 100%; max-width: 560px; margin: 0 auto; }
 .lp-dentro__visual--largo { max-width: 720px; }
+.lp-print { border-radius: var(--radius); overflow: hidden; background: #fff; border: var(--cut-border); box-shadow: var(--cut-shadow); }
+.lp-print img { display: block; width: 100%; height: auto; }
 .lp-dentro__texto h3 { font-size: clamp(1.6rem, 6.4vw, 2.3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
 .lp-dentro__texto h3 strong { font-weight: 800; color: var(--lp-terra); }
 .lp-dentro__texto p { margin-top: 16px; font-size: 1.02rem; line-height: 1.6; color: var(--lp-ink-2); }

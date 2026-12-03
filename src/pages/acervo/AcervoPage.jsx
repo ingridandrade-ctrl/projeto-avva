@@ -633,10 +633,15 @@ export default function AcervoPage({ oferta: ofertaProp }) {
           </div>
 
           {/* A análise de cada anúncio */}
-          <div className="lp-dentro__bloco lp-dentro__bloco--texto">
+          <div className="lp-dentro__bloco">
             <Reveal className="lp-dentro__texto">
               <h3>Cada anúncio vem <strong>com uma análise.</strong></h3>
               <p>A análise explica como o anúncio foi pensado, por que ele funciona e, no final, como você pode aplicar no seu negócio.</p>
+            </Reveal>
+            <Reveal className="lp-dentro__visual lp-dentro__visual--largo" delay={80}>
+              <figure className="lp-print">
+                <img src="/acervo/analise.webp" alt="Anúncio aberto na área de membros, com a análise ao lado e o botão Fazer a minha versão" width="1676" height="1012" loading="lazy" />
+              </figure>
             </Reveal>
           </div>
 
