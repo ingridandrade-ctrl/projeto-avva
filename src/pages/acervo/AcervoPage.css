@@ -9,7 +9,7 @@
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lp-ink: #2e211b;
   --lp-ink-2: rgba(46, 33, 27, 0.72);
-  --lp-cream: #f7f4f0;
+  --lp-cream: #f4eae2;
   --lp-rose: #f1dfd3;
   --lp-areia: #d4b99a;
   --lp-areia-claro: #e4d3bc;
@@ -148,13 +148,13 @@
 @keyframes lp-corre { to { transform: translateX(-50%); } }
 
 /* ── 7. O que você vai encontrar (branco) ── */
-.lp-dentro { background: #fff; }
+.lp-dentro { background: var(--lp-cream); }
 .lp-dentro__head { max-width: 640px; margin: 0 auto var(--s-5); text-align: center; }
 .lp-dentro__mock { margin-bottom: var(--s-8); }
 .lp-dentro__head h2 { margin-top: var(--s-3); }
 .lp-dentro__head p { margin: 20px auto 0; max-width: 600px; font-size: 1.08rem; line-height: 1.55; color: var(--lp-ink-2); }
 .lp-dentro__bloco { position: relative; margin-top: 88px; padding-top: 48px; display: grid; gap: 28px; }
-.lp-dentro__bloco::before { content: '✦'; position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 0 14px; background: #fff; font-size: 0.9rem; color: var(--lp-terra); }
+.lp-dentro__bloco::before { content: '✦'; position: absolute; top: 0; left: 50%; translate: -50% -50%; padding: 0 14px; background: var(--lp-cream); font-size: 0.9rem; color: var(--lp-terra); }
 .lp-dentro__bloco::after { content: ''; position: absolute; top: 0; left: 50%; translate: -50% 0; width: min(320px, 60%); height: 1px; background: rgba(212, 185, 154, 0.7); z-index: -1; }
 .lp-dentro__bloco:first-of-type { margin-top: 0; padding-top: 0; }
 .lp-dentro__bloco:first-of-type::before, .lp-dentro__bloco:first-of-type::after { display: none; }
@@ -256,7 +256,7 @@
 .lp-vivo__linha { font-size: 0.85rem; color: var(--lp-areia); }
 
 /* ── 9. Como funciona + ferramenta (branco) ── */
-.lp-ia { background: #fff; }
+.lp-ia { background: var(--lp-cream); }
 .lp-ia__head { max-width: 680px; margin: 0 auto var(--s-6); text-align: center; }
 .lp-espiada__head { margin-bottom: 0; }
 .lp-ia__head h2 { margin-top: var(--s-3); }
@@ -350,9 +350,9 @@
 .lp-bonus__card p { margin: 8px 22px 0; padding-bottom: 24px; font-size: 0.95rem; line-height: 1.5; color: rgba(255, 255, 255, 0.76); }
 
 /* ── 11. Pra quem é (rosé, com picote) ── */
-.lp-praquem { position: relative; background: var(--lp-rose); }
+.lp-praquem { position: relative; background: var(--lp-cream); }
 .lp-ondas { position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: radial-gradient(circle at 8px 10px, var(--onda) 7px, transparent 8px); background-size: 16px 10px; z-index: 2; }
-.lp-ondas--praquem, .lp-ondas--quem { --onda: var(--lp-rose); }
+.lp-ondas--praquem, .lp-ondas--quem { --onda: var(--lp-cream); }
 .lp-checks { display: grid; gap: 12px; }
 .lp-adesivo { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 22px 22px; border-radius: var(--radius); border: var(--cut-border); box-shadow: var(--cut-shadow); font-size: 1rem; line-height: 1.45; }
 .lp-adesivo svg { width: 20px; height: 20px; padding: 9px; box-sizing: content-box; border-radius: 50%; flex-shrink: 0; }
@@ -366,11 +366,11 @@
 .lp-praquem .lp-cta { margin-top: var(--s-6); }
 
 /* ── 12. Depoimentos (branco, só quando houver) ── */
-.lp-depo { background: #fff; }
+.lp-depo { background: var(--lp-cream); }
 .lp-depo__head { max-width: 640px; margin: 0 auto var(--s-5); text-align: center; }
 .lp-depo__head h2 { margin-top: var(--s-3); }
 .lp-depo__grid { display: grid; gap: 14px; }
-.lp-depo__card { padding: 22px 22px; border-radius: var(--radius); background: var(--lp-cream); border: var(--cut-border); box-shadow: var(--cut-shadow); }
+.lp-depo__card { padding: 22px 22px; border-radius: var(--radius); background: #fff; border: var(--cut-border); box-shadow: var(--cut-shadow); }
 .lp-depo__card p { font-size: 1.02rem; line-height: 1.5; }
 .lp-depo__card footer { margin-top: 14px; font-size: 0.85rem; color: var(--lp-ink-2); }
 
@@ -406,7 +406,7 @@
 .lp-selos li::before { content: '✔ '; color: var(--lp-teal); }
 
 /* ── 13b. Garantia (branco): card escuro com o selo "7 dias" no meio ── */
-.lp-garantia-sec { background: #fff; padding-top: 0; }
+.lp-garantia-sec { background: var(--lp-cream); padding-top: 0; }
 .lp-garantia { display: grid; justify-items: center; gap: 18px; padding: 32px 24px; border-radius: var(--radius-lg); background: var(--lp-umber); color: #fff; border: var(--cut-border); box-shadow: 8px 8px 0 var(--lp-areia); text-align: center; }
 .lp-garantia__selo { display: grid; place-items: center; align-content: center; row-gap: 0; width: 100px; height: 100px; border-radius: 50%; background: var(--lp-terra); box-shadow: 0 0 0 4px var(--lp-areia-claro), 0 0 0 7px var(--lp-umber), 0 0 0 9px rgba(212, 185, 154, 0.35); line-height: 1; }
 .lp-garantia__selo strong { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; line-height: 0.9; }
@@ -416,7 +416,7 @@
 .lp-garantia__texto p { margin: 12px auto 0; max-width: 520px; font-size: 0.98rem; line-height: 1.55; color: rgba(255, 255, 255, 0.82); }
 
 /* ── 14. Quem faz o acervo (rosé, com picote) ── */
-.lp-quem { position: relative; background: var(--lp-rose); }
+.lp-quem { position: relative; background: var(--lp-cream); }
 .lp-quem__grid { display: grid; gap: var(--s-6); }
 .lp-quem__colagem { position: relative; width: min(420px, 100%); aspect-ratio: 1 / 1.05; margin: 0 auto; }
 .lp-quem__foto { position: absolute; padding: 8px 8px 10px; background: #fff; box-shadow: 0 16px 34px rgba(46, 33, 27, 0.18); transition: transform 0.35s var(--lp-ease); }
@@ -440,10 +440,10 @@
 .lp-quem__texto p strong { color: var(--lp-ink); font-weight: 700; }
 
 /* ── 15. Daqui a 30 dias (branco) ── */
-.lp-cenarios { background: #fff; }
+.lp-cenarios { background: var(--lp-cream); }
 .lp-cenarios__grid { display: grid; gap: 16px; }
 .lp-cenario { display: flex; flex-direction: column; padding: 22px 22px; border-radius: var(--radius); border: var(--cut-border); box-shadow: var(--cut-shadow); }
-.lp-cenario--a { background: var(--lp-cream); }
+.lp-cenario--a { background: #fff; }
 .lp-cenario--b { background: var(--lp-teal); color: #fff; border-color: var(--lp-teal-ink); }
 .lp-cenario__kicker { display: inline-block; align-self: flex-start; padding: 6px 12px; border-radius: 100px; background: #fff; color: var(--lp-ink); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; box-shadow: 0 0 0 3px #fff, 4px 4px 0 var(--lp-ink); margin-bottom: 14px; }
 .lp-cenario--b .lp-cenario__kicker { background: var(--lp-terra); color: #fff; }
