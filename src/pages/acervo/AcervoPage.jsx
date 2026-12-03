@@ -167,20 +167,20 @@ Pra aplicar: crie uma meta pública de vendas e conte para a sua cliente, para e
   {
     id: 'espiada-3',
     marca: '03',
-    title: 'Pedro Sobral: caixinha de pergunta respondida com número',
-    tipo: 'Imagem estática · Infoproduto',
-    colecao: 'Melhores de Agosto 2026',
+    title: 'Engenheira: anúncio desenhado à mão para atrair seguidores',
+    tipo: 'Imagem estática · Serviço',
+    colecao: 'Melhores de Novembro 2026',
     media_type: 'image',
-    niches: ['infoproduto'],
-    objectives: ['vender'],
-    drive_url: 'https://drive.google.com/file/d/1_N96o46TeKGDO9npxoUsK80aG1UlHsbJ/view',
-    analysis: `O Pedro Sobral usa uma caixinha de pergunta para responder a dúvida de quem está quase entrando no Protocolo 30k e ainda hesita: como eu sei que o Protocolo 30k vai funcionar pra mim.
+    niches: ['servico'],
+    objectives: ['ser-descoberta'],
+    drive_url: 'https://drive.google.com/file/d/10Z846iz5PoPMkWUpy1iBQs5x4lPUjIy-/view',
+    analysis: `No meio de tanto anúncio feito com IA, ela aparece com um desenho feito à mão numa folha de papel. E ainda faz uma sátira: tô cansada de anúncios feitos com IA, aqui tá o meu. É engraçado e prende a atenção porque fala de algo que todo mundo que tá no Instagram reconhece, um monte de anúncio feito com IA. Então prende a atenção até de quem não está procurando o serviço dela.
 
-Como a pergunta parece ter vindo de um seguidor, o tom muda. A pessoa que tem a mesma dúvida lê a resposta como uma conversa entre o Pedro e alguém igual a ela, bem longe de um argumento de venda.
+O desenho simples também mostra que tem uma pessoa de verdade ali, com humor e sem pose, e isso aproxima num serviço técnico como engenharia. E explica o que ela faz sem complicar: o terreno vazio e depois a casa pronta. Qualquer pessoa entende, sem termo técnico e sem texto longo.
 
-A resposta vem com um número exato, 4.855 gestores de tráfego atuantes que validaram o protocolo. Um número quebrado assim parece contado um por um, e o atuantes diz que são pessoas que trabalham com isso de verdade, como quem perguntou. Depois ele diz que é altamente improvável que pro SEU caso não funcione, com o seu em letra maiúscula, como quem olha nos olhos da pessoa. A foto dele de perto, olhando de lado com um meio sorriso, completa com a segurança de quem não se preocupa com essa dúvida.
+No fim, pode me chamar, do jeito que a gente fala com uma conhecida. Não tem preço nem oferta, porque a ideia é ela ser vista e lembrada, e não vender naquele momento.
 
-Pra aplicar: pegue a pergunta que mais aparece antes da compra, aquela de será que funciona para mim, e responda com o número mais concreto que você tiver sobre quem já usou o seu método. Mostre que essas pessoas estão no mesmo lugar que a sua cliente.`,
+Pra aplicar: pense no que todo mundo do seu mercado está fazendo igual e faça de um jeito que a própria peça brinque com isso. Use a simplicidade a seu favor: mostre o que você faz num antes e depois que qualquer pessoa entenda, deixe a sua personalidade aparecer e termine com um convite informal, como você falaria pessoalmente.`,
   },
 ]
 
@@ -622,9 +622,13 @@ export default function AcervoPage() {
               <p>Ao lado de cada anúncio, a gente explica o que ele faz pra prender a atenção, como constrói a confiança e por que a pessoa clica. Em poucas linhas, pra você entender e aplicar no&nbsp;seu.</p>
             </Reveal>
             <Reveal className="lp-filtro lp-filtro--analise" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Por que funciona</span>
-              <p className="lp-filtro__analise">{ESPIADINHA[2].analysis.split('\n')[0]}</p>
-              <p className="lp-filtro__aplicar"><strong>Pra aplicar:</strong> {ESPIADINHA[2].analysis.split('Pra aplicar: ')[1].split('. ')[0]}.</p>
+              <span className="lp-filtro__rotulo">Ao lado de cada anúncio</span>
+              <ul className="lp-filtro__passos">
+                <li>Por que ele funciona</li>
+                <li>O que a pessoa pensa quando vê</li>
+                <li>O que a peça prova sobre quem anuncia</li>
+                <li>Pra aplicar no seu negócio</li>
+              </ul>
             </Reveal>
           </div>
 
@@ -658,7 +662,7 @@ export default function AcervoPage() {
               <ul className="lp-filtro__lista">
                 <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
                 <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
-                <li><span>Caixinha de pergunta respondida com número</span><em>Novo</em></li>
+                <li><span>Anúncio desenhado à mão para atrair seguidores</span><em>Novo</em></li>
               </ul>
               <p className="lp-filtro__resultado">Anúncios novos, analisados um por um</p>
             </Reveal>
