@@ -186,7 +186,7 @@ Pra aplicar: pegue a pergunta que mais aparece antes da compra, aquela de será 
 
 // Checklist do que está incluído, dentro da oferta
 const INCLUSO = [
-  <><strong>Acervo vivo</strong>: anúncios novos toda semana, garimpados e analisados pela gente</>,
+  <><strong>Acervo vivo</strong>: anúncios novos garimpados e analisados pela gente</>,
   <><strong>Análise em cada anúncio</strong>: por que funciona e o que importa nele</>,
   <><strong>Fazer a minha versão</strong>, a nossa ferramenta, ao lado de todo anúncio e página</>,
   <><strong>{OFERTA.totalColecoes} coleções por objetivo</strong>, do topo ao fundo do funil, com filtro por tipo de negócio</>,
@@ -224,7 +224,7 @@ const FAQ = [
   },
   {
     q: 'De onde vêm os anúncios?',
-    a: 'A gente garimpa o mercado toda semana: anúncios que estão rodando e vendendo, de negócios de todo tipo. Cada um entra no acervo com a análise de por que funciona.',
+    a: 'A gente garimpa o mercado: anúncios que estão rodando e vendendo, de negócios de todo tipo. Cada um entra no acervo com a análise de por que funciona.',
   },
   {
     q: 'Tenho serviço e infoproduto. Filtro por qual?',
@@ -248,7 +248,7 @@ const FAQ = [
   },
   {
     q: `Depois de ${OFERTA.acessoPor} de acesso, o que acontece?`,
-    a: 'Durante esse período você tem tudo: as coleções, os anúncios novos que entram toda semana, as análises e a ferramenta. Perto do fim, a gente te avisa e você decide se quer renovar.',
+    a: 'Durante esse período você tem tudo: as coleções, os anúncios novos que forem entrando, as análises e a ferramenta. Perto do fim, a gente te avisa e você decide se quer renovar.',
   },
   {
     q: 'Tenho reembolso?',
@@ -559,7 +559,7 @@ export default function AcervoPage() {
             No acervo você entende a lógica dos anúncios que vendem e transforma as suas referências favoritas em anúncios pro seu negócio, com uma ferramenta que escreve a sua versão <strong>em&nbsp;poucos&nbsp;cliques.</strong>
           </p>
           <Cta>Quero o acervo</Cta>
-          <p className="lp-hero__nota">Tudo pelo celular, com acesso imediato<span className="lp-so-d"> · </span><br className="lp-br-m" />Pagamento único · Anúncios novos toda semana</p>
+          <p className="lp-hero__nota">Tudo pelo celular, com acesso imediato<span className="lp-so-d"> · </span><br className="lp-br-m" />Pagamento único · {OFERTA.acessoPor} de acesso</p>
         </div>
 
       </section>
@@ -595,7 +595,7 @@ export default function AcervoPage() {
                     <div className="lp-laptop__base" />
                   </div>
                   <img className="lp-mock__celular" src="/acervo/mock-celular.png" alt="" width="1060" height="2150" loading="lazy" />
-                  <span className="lp-sticker lp-sticker--1">anúncios novos toda semana</span>
+                  <span className="lp-sticker lp-sticker--1">acervo vivo</span>
                 </div>
               )}
           </Reveal>
@@ -645,16 +645,16 @@ export default function AcervoPage() {
             <Reveal className="lp-dentro__texto">
               <span className="lp-dentro__num">04</span>
               <h3>Uma plataforma viva, <br className="lp-br-d" /><strong>aberta no seu&nbsp;celular.</strong></h3>
-              <p>Toda semana entram anúncios novos, garimpados e analisados pela gente. Você abre o acervo no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
+              <p>Anúncios novos entram no acervo, garimpados e analisados pela gente. Você abre no celular, a qualquer hora, com favoritos, busca e a marcação do que você já&nbsp;viu.</p>
             </Reveal>
             <Reveal className="lp-filtro lp-filtro--novos" delay={80} aria-hidden="true">
-              <span className="lp-filtro__rotulo">Novos no acervo · esta semana</span>
+              <span className="lp-filtro__rotulo">Novos no acervo</span>
               <ul className="lp-filtro__lista">
                 <li><span>Mitos do Instagram para aula gravada</span><em>Novo</em></li>
                 <li><span>Desafio de 100 calças para vender jeans</span><em>Novo</em></li>
                 <li><span>Caixinha de pergunta respondida com número</span><em>Novo</em></li>
               </ul>
-              <p className="lp-filtro__resultado">Anúncios novos toda semana, analisados um por um</p>
+              <p className="lp-filtro__resultado">Anúncios novos, analisados um por um</p>
             </Reveal>
           </div>
         </div>
@@ -937,7 +937,7 @@ export default function AcervoPage() {
               Nós nos conhecemos em 2024, dentro do Subido Pro, e logo descobrimos que <strong>quase fomos separadas na maternidade</strong>: uma nasceu no dia 28 e a outra no dia 29 de maio de 1995. Desde então, a amizade só cresceu, e o sonho de criar algo juntas também. Desse sonho nasceu o acervo.
             </p>
             <p>
-              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas toda semana</strong>, garimpadas e selecionadas por quem entende do assunto.
+              O acervo é a nossa curadoria de anúncios, <strong>um projeto vivo</strong>, feito pra você ter <strong>referências novas</strong>, garimpadas e selecionadas por quem entende do assunto.
             </p>
             <p>
               A gente acredita em entregar pronto, mas também em desenvolver a sua leitura, por isso <strong>analisamos cada anúncio</strong>, pra você aprender junto com a gente. E como no digital o tempo é rei, criamos uma <strong>ferramenta exclusiva</strong> que transforma as suas referências favoritas em anúncios feitos pro seu negócio.
