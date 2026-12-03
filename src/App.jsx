@@ -74,7 +74,9 @@ export default function App() {
             <Route path="/aplicacao/dashboard" element={<Navigate to="/admin/mentoria" replace />} />
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
-            <Route path="/acervo-de-anuncios" element={<AcervoPage />} />
+            {/* Teste A/B: /acervo-de-anuncios é a versão A; /acervo-de-anuncios-b é a B (AJUSTAR o que muda na B) */}
+            <Route path="/acervo-de-anuncios" element={<AcervoPage variante="a" />} />
+            <Route path="/acervo-de-anuncios-b" element={<AcervoPage variante="b" />} />
             <Route path="/acervo-de-anuncios-flora" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo-de-anuncios-afiliados" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />

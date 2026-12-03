@@ -562,3 +562,7 @@
   .lp-letreiro__faixa { animation: none; }
   .lp-card__tilt, .lp-bonus__tilt, .lp-adesivo, .lp-quem__foto { transition: none; }
 }
+
+/* ── Teste A/B: tudo que for só da versão B entra aqui, com o prefixo .lp--b ──
+   Ex.: .lp--b .lp-hero { background: var(--lp-rose); }
+   A versão A é o padrão da página; nada muda nela. */
