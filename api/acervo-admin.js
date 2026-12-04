@@ -3,7 +3,7 @@
 // POST /api/acervo-admin  { action, ...dados }   (token da sessão no header; só admin)
 //   versoes.list                      lista as versões da página
 //   versoes.save   { versao }         cria ou atualiza uma versão
-//   config.get                        pixel_id e afins
+//   config.get                        pixel_id, clarity_id e afins
 //   config.save    { chave, valor }   grava uma configuração
 //   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }
 //   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
@@ -22,7 +22,7 @@ async function requireAdmin(req) {
 }
 
 const CAMPOS_VERSAO = ['id', 'codigo', 'nome', 'rota', 'status', 'preco', 'preco_de', 'preco_nota', 'reforco', 'checkout_url', 'o_que_muda', 'inicio', 'fim']
-const CONFIG_PUBLICA = new Set(['pixel_id'])
+const CONFIG_PUBLICA = new Set(['pixel_id', 'clarity_id'])
 
 async function salvarVersao(v) {
   const linha = {}

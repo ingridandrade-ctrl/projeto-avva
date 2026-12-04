@@ -20,7 +20,7 @@ export default function AdminVersoes() {
   const [editando, setEditando] = useState(null) // objeto da versão em edição
   const [salvando, setSalvando] = useState(false)
   const [fb, setFb] = useState(null)
-  const [config, setConfig] = useState({ pixel_id: '', capi: false })
+  const [config, setConfig] = useState({ pixel_id: '', clarity_id: '', capi: false })
   const [pixelFb, setPixelFb] = useState(null)
   const [mudancas, setMudancas] = useState([])
   const [novaMudanca, setNovaMudanca] = useState({ versao: '', o_que_mudou: '', por_que: '' })
@@ -34,8 +34,8 @@ export default function AdminVersoes() {
     if (v.error) setErro(v.error)
     else setVersoes(v.versoes || [])
     if (!c.error) {
-      const pixel = (c.config || []).find(x => x.chave === 'pixel_id')?.valor || ''
-      setConfig({ pixel_id: pixel, capi: Boolean(c.capi) })
+      const valor = (chave) => (c.config || []).find(x => x.chave === chave)?.valor || ''
+      setConfig({ pixel_id: valor('pixel_id'), clarity_id: valor('clarity_id'), capi: Boolean(c.capi) })
     }
     if (!m.error) setMudancas(m.mudancas || [])
   }
@@ -57,7 +57,9 @@ export default function AdminVersoes() {
     e.preventDefault()
     setPixelFb(null)
     const out = await acervoAdmin(session, 'config.save', { chave: 'pixel_id', valor: config.pixel_id.trim() })
-    setPixelFb(out.error ? { type: 'error', msg: out.error } : { type: 'ok', msg: 'Pixel salvo. A página passa a carregar ele na próxima visita.' })
+    const out2 = out.error ? out : await acervoAdmin(session, 'config.save', { chave: 'clarity_id', valor: config.clarity_id.trim() })
+    const erro = out.error || out2.error
+    setPixelFb(erro ? { type: 'error', msg: erro } : { type: 'ok', msg: 'Salvo. A página passa a carregar o Pixel e o Clarity na próxima visita.' })
   }
 
   async function addMudanca(e) {
@@ -147,12 +149,15 @@ export default function AdminVersoes() {
       <MontadorUtm versoes={versoes || []} />
 
       <section className="adm-card adm-versoes__bloco">
-        <div className="adm-card__header"><h2>Pixel da Meta</h2></div>
+        <div className="adm-card__header"><h2>Pixel da Meta e Clarity</h2></div>
         <form className="adm-card__body adm-versoes__pixel" onSubmit={salvarPixel}>
           <label>ID do Pixel <small>só os números, do Gerenciador de Eventos</small>
             <input className="adm-input" value={config.pixel_id} onChange={e => setConfig(c => ({ ...c, pixel_id: e.target.value }))} placeholder="Ex.: 123456789012345" />
           </label>
-          <button type="submit" className="adm-btn adm-btn--primary">Salvar Pixel</button>
+          <label>ID do Microsoft Clarity <small>mapa de calor e gravações; fica em clarity.microsoft.com, Configurações do projeto</small>
+            <input className="adm-input" value={config.clarity_id} onChange={e => setConfig(c => ({ ...c, clarity_id: e.target.value }))} placeholder="Ex.: abcd1234ef" />
+          </label>
+          <button type="submit" className="adm-btn adm-btn--primary">Salvar</button>
           <p className="adm-versoes__nota">
             {config.capi ? 'API de Conversões ligada no servidor: os eventos da página saem pelo navegador e pelo servidor, deduplicados.' : 'API de Conversões ainda sem token no servidor (variável META_CAPI_TOKEN na Vercel). Por enquanto os eventos saem só pelo navegador.'}
           </p>

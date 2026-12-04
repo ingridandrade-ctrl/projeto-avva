@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { rastrear, carregarPixel, linkCheckout } from '../../lib/acervoTrack'
+import { rastrear, carregarPixel, carregarClarity, linkCheckout } from '../../lib/acervoTrack'
 import { COLLECTIONS, NICHE_LABELS, itemTypeLabel } from '../../lib/catalog'
 import { TIPOS, TONS, DESTINOS } from '../../lib/adaptar'
 import DriveEmbed from '../../components/ads/DriveEmbed'
@@ -507,26 +507,26 @@ function Logo({ className = '' }) {
 // e o id do Pixel. Sem banco, a página usa o que está no código.
 function useVersaoDoAdmin(variante) {
   const [versao, setVersao] = useState(null)
-  const [pixel, setPixel] = useState('')
+  const [config, setConfig] = useState({})
   useEffect(() => {
     let vivo = true
     Promise.all([
       supabase.from('acervo_versoes').select('*').eq('id', variante).maybeSingle(),
-      supabase.from('acervo_config').select('valor').eq('chave', 'pixel_id').maybeSingle(),
+      supabase.from('acervo_config').select('chave, valor').eq('publico', true),
     ]).then(([v, c]) => {
       if (!vivo) return
       setVersao(v.data || false)
-      setPixel(c.data?.valor || '')
+      setConfig(Object.fromEntries((c.data || []).map(x => [x.chave, x.valor])))
     }).catch(() => { if (vivo) setVersao(false) })
     return () => { vivo = false }
   }, [variante])
-  return { versao, pixel }
+  return { versao, pixel: config.pixel_id || '', clarity: config.clarity_id || '' }
 }
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota.
 // `variante` identifica a versão no teste A/B: vai no utm_content do checkout e nos eventos.
 export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
-  const { versao, pixel } = useVersaoDoAdmin(variante)
+  const { versao, pixel, clarity } = useVersaoDoAdmin(variante)
   const doAdmin = versao ? {
     preco: versao.preco, precoDe: versao.preco_de, precoNota: versao.preco_nota,
     reforco: versao.reforco, checkoutUrl: versao.checkout_url || undefined,
@@ -549,12 +549,13 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       if (visitaRef.current) return
       visitaRef.current = true
       if (pixel) carregarPixel(pixel)
+      if (clarity) carregarClarity(clarity)
       rastrear('page_view', {}, { variante })
     }
     if (versao !== null) { registrar(); return }
     const t = setTimeout(registrar, 1500)
     return () => clearTimeout(t)
-  }, [versao, pixel, variante])
+  }, [versao, pixel, clarity, variante])
 
   // Até onde a pessoa chegou: cada seção conta uma vez por visita
   useEffect(() => {
