@@ -83,13 +83,13 @@ export default function AdminMetricas() {
                   <tbody>
                     {m.porVersao.map(v => (
                       <tr key={v.variante}>
-                        <td><strong>Versão {v.variante}</strong></td>
-                        <td>{v.visitantes}</td>
-                        <td>{v.chegaram_no_preco} <small>{pct(v.chegaram_no_preco, v.visitantes)}</small></td>
-                        <td>{v.clicaram_comprar} <small>{pct(v.clicaram_comprar, v.visitantes)}</small></td>
-                        <td>{v.vendas}</td>
-                        <td><strong>{pct(v.vendas, v.visitantes)}</strong></td>
-                        <td>{brl(v.receita)}</td>
+                        <td className="is-cheio"><strong>Versão {v.variante}</strong></td>
+                        <td data-rotulo="Visitantes">{v.visitantes}</td>
+                        <td data-rotulo="Chegaram no preço">{v.chegaram_no_preco} <small>{pct(v.chegaram_no_preco, v.visitantes)}</small></td>
+                        <td data-rotulo="Clicaram em comprar">{v.clicaram_comprar} <small>{pct(v.clicaram_comprar, v.visitantes)}</small></td>
+                        <td data-rotulo="Vendas">{v.vendas}</td>
+                        <td data-rotulo="Conversão"><strong>{pct(v.vendas, v.visitantes)}</strong></td>
+                        <td data-rotulo="Receita">{brl(v.receita)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -136,7 +136,7 @@ export default function AdminMetricas() {
                   <thead><tr><th>Origem</th><th>Visitas</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
                   <tbody>
                     {m.porOrigem.map(o => (
-                      <tr key={o.origem}><td>{o.origem}</td><td>{o.visitas}</td><td>{o.vendas}</td><td>{pct(o.vendas, o.visitas)}</td><td>{brl(o.receita)}</td></tr>
+                      <tr key={o.origem}><td className="is-cheio">{o.origem}</td><td data-rotulo="Visitas">{o.visitas}</td><td data-rotulo="Vendas">{o.vendas}</td><td data-rotulo="Conversão">{pct(o.vendas, o.visitas)}</td><td data-rotulo="Receita">{brl(o.receita)}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -148,19 +148,19 @@ export default function AdminMetricas() {
             <div className="adm-card__header"><h2>Vendas e pedidos</h2><span className="adm-metricas__dica">Tudo que a Cakto mandou no período, com a jornada de quem passou pela página.</span></div>
             <div className="adm-card__body adm-metricas__scroll">
               {m.vendas.length === 0 ? <p className="adm-metricas__vazio">Nenhum pedido no período. Eles entram aqui assim que a Cakto avisar pelo webhook.</p> : (
-                <table className="adm-metricas__tabela">
+                <table className="adm-metricas__tabela adm-metricas__vendas">
                   <thead><tr><th>Quando</th><th>Status</th><th>Valor</th><th>Quem</th><th>Versão</th><th>Origem</th><th>Jornada</th><th>Meta</th></tr></thead>
                   <tbody>
                     {m.vendas.map(v => (
                       <tr key={v.pedido_id} className={`is-${v.status}`}>
-                        <td>{fmtHora(v.criado_em)}</td>
-                        <td><span className={`adm-metricas__st adm-metricas__st--${v.status}`}>{STATUS[v.status] || v.status}</span></td>
-                        <td>{brl(v.valor)}<small>{v.metodo}</small></td>
-                        <td>{v.nome || '—'}<small>{v.cidade ? `${v.cidade}/${v.estado}` : v.email}</small></td>
-                        <td>{v.variante || '—'}</td>
-                        <td>{v.utm_source || '—'}<small>{[v.utm_campaign, v.utm_content].filter(Boolean).join(' · ')}</small></td>
-                        <td>{v.jornada ? <>{v.jornada.visitas} visita{v.jornada.visitas === 1 ? '' : 's'}<small>primeira em {fmtHora(v.jornada.primeira_visita)}</small></> : <small>sem visita ligada</small>}</td>
-                        <td><small>{v.fbc ? 'fbc' : ''} {v.fbp ? 'fbp' : ''}{!v.fbc && !v.fbp ? '—' : ''}</small></td>
+                        <td data-rotulo="Quando">{fmtHora(v.criado_em)}</td>
+                        <td data-rotulo="Status"><span className={`adm-metricas__st adm-metricas__st--${v.status}`}>{STATUS[v.status] || v.status}</span></td>
+                        <td data-rotulo="Valor">{brl(v.valor)}<small>{v.metodo}</small></td>
+                        <td data-rotulo="Quem" className="is-cheio">{v.nome || '—'}<small>{v.cidade ? `${v.cidade}/${v.estado}` : v.email}</small></td>
+                        <td data-rotulo="Versão">{v.variante || '—'}</td>
+                        <td data-rotulo="Origem" className="is-cheio">{v.utm_source || '—'}<small>{[v.utm_campaign, v.utm_content].filter(Boolean).join(' · ')}</small></td>
+                        <td data-rotulo="Jornada">{v.jornada ? <>{v.jornada.visitas} visita{v.jornada.visitas === 1 ? '' : 's'}<small>primeira em {fmtHora(v.jornada.primeira_visita)}</small></> : <small>sem visita ligada</small>}</td>
+                        <td data-rotulo="Meta"><small>{v.fbc ? 'fbc' : ''} {v.fbp ? 'fbp' : ''}{!v.fbc && !v.fbp ? '—' : ''}</small></td>
                       </tr>
                     ))}
                   </tbody>

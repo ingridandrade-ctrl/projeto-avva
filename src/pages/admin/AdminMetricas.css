@@ -30,3 +30,20 @@
   .adm-metricas__duas { grid-template-columns: 1fr; }
   .adm-metricas__leitura li { grid-template-columns: 120px 1fr 40px; }
 }
+
+@media (max-width: 720px) {
+  .adm-metricas__cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .adm-metricas__card { padding: 14px 14px; }
+  .adm-metricas__card strong { font-size: 1.5rem; }
+  .adm-card__header { flex-direction: column; align-items: flex-start; gap: 4px; }
+  /* Tabelas viram um card por linha, com o rótulo em cima de cada valor */
+  .adm-metricas__tabela thead { display: none; }
+  .adm-metricas__tabela, .adm-metricas__tabela tbody { display: block; }
+  .adm-metricas__tabela tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--a-line-soft); }
+  .adm-metricas__tabela tr:last-child { border-bottom: 0; }
+  .adm-metricas__tabela td { display: block; padding: 0; border: 0; font-size: 0.92rem; }
+  .adm-metricas__tabela td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-ink-3); }
+  .adm-metricas__tabela td.is-cheio { grid-column: 1 / -1; }
+  .adm-metricas__tabela td small { display: inline; margin-left: 4px; }
+  .adm-metricas__vendas td small { display: block; margin-left: 0; }
+}

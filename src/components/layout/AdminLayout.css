@@ -39,6 +39,8 @@
 
 /* ── Sidebar ── */
 
+.adm-side__menu { display: none; }
+
 .adm-side {
   position: sticky;
   top: 0;
@@ -782,42 +784,73 @@
     flex-direction: column;
   }
 
+  /* No celular a barra lateral vira uma barra no topo com o botão Menu;
+     a navegação e o rodapé abrem embaixo dela, em lista */
   .adm-side {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 30;
     height: auto;
     flex: none;
     border-right: none;
     border-bottom: 1px solid var(--a-line);
+    overflow: visible;
   }
 
-  .adm-side__nav {
+  .adm-side__brand {
     display: flex;
-    gap: 6px;
-    padding: 10px 12px;
-    overflow-x: auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
   }
 
-  .adm-side__group {
-    display: flex;
-    gap: 4px;
+  .adm-side__brand > div { flex: 1; min-width: 0; }
+
+  .adm-side__menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--a-line);
+    border-radius: 10px;
+    background: var(--a-surface);
+    color: var(--a-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
   }
 
-  .adm-side__group + .adm-side__group {
-    margin-top: 0;
-  }
-
-  .adm-side__group-label {
+  .adm-side__nav,
+  .adm-side__footer {
     display: none;
   }
 
-  .adm-side__link {
-    white-space: nowrap;
-    padding: 8px 12px;
+  .adm-side.is-open .adm-side__nav,
+  .adm-side.is-open .adm-side__footer {
+    display: block;
   }
 
-  .adm-side__footer {
+  .adm-side.is-open .adm-side__nav {
+    padding: 8px 12px 12px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+  }
+
+  .adm-side__group + .adm-side__group {
+    margin-top: 14px;
+  }
+
+  .adm-side__link {
+    padding: 11px 12px;
+  }
+
+  .adm-side.is-open .adm-side__footer {
+    display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 10px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--a-line-soft);
   }
 
   .adm-side__link--muted {
@@ -830,12 +863,27 @@
   }
 
   .adm-content {
-    padding: 24px 16px 48px;
+    padding: 20px 16px 48px;
   }
 
   .adm-page-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .adm-page-header h1 { font-size: 1.6rem; }
+  .adm-page-header p { font-size: 0.98rem; }
+  .adm-page-header__actions { flex-wrap: wrap; }
+
+  .adm-card__header {
+    flex-wrap: wrap;
+    padding: 16px 18px;
+  }
+
+  .adm-card__body {
+    padding: 16px 18px;
   }
 
   .admin-form {

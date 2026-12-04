@@ -267,3 +267,16 @@
 @media (max-width: 640px) {
   .admin-alunas__busca { max-width: none; }
 }
+
+/* Celular: cada aluna vira um card, com o rótulo de cada dado */
+@media (max-width: 720px) {
+  .admin-alunas__table, .admin-alunas__table tbody, .admin-alunas__table tr, .admin-alunas__table td { display: block; }
+  .admin-alunas__table thead { display: none; }
+  .admin-alunas__table tr { padding: 14px 16px; border-bottom: 1px solid var(--a-line-soft); }
+  .admin-alunas__table td { padding: 4px 0; border: 0; }
+  .admin-alunas__table td[data-rotulo] { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.92rem; }
+  .admin-alunas__table td[data-rotulo]::before { content: attr(data-rotulo); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-ink-3); }
+  .admin-alunas__who { margin-bottom: 6px; }
+  .admin-alunas__td-acoes { padding-top: 10px; }
+  .admin-alunas__acoes { flex-wrap: wrap; }
+}

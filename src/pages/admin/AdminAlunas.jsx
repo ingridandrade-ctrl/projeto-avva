@@ -207,9 +207,9 @@ export default function AdminAlunas() {
                         <span>{u.email}</span>
                       </div>
                     </td>
-                    <td className="admin-alunas__nowrap">{fmtData(u.created_at)}</td>
-                    <td><span className={`admin-alunas__origem admin-alunas__origem--${o.kind}`}>{o.label}</span></td>
-                    <td>
+                    <td className="admin-alunas__nowrap" data-rotulo="Entrou em">{fmtData(u.created_at)}</td>
+                    <td data-rotulo="Origem"><span className={`admin-alunas__origem admin-alunas__origem--${o.kind}`}>{o.label}</span></td>
+                    <td data-rotulo="Kit">
                       <button
                         className={`admin-toggle ${u.has_order_bump ? 'admin-toggle--on' : ''}`}
                         disabled={busy === u.id}
@@ -220,14 +220,14 @@ export default function AdminAlunas() {
                         <span className="admin-toggle__knob" />
                       </button>
                     </td>
-                    <td>
+                    <td data-rotulo="Acesso">
                       {u.is_admin
                         ? <span className="admin-alunas__status admin-alunas__status--admin">Admin</span>
                         : u.access_blocked
                           ? <span className="admin-alunas__status admin-alunas__status--off">Bloqueado</span>
                           : <span className="admin-alunas__status admin-alunas__status--on">Liberado</span>}
                     </td>
-                    <td>
+                    <td className="admin-alunas__td-acoes">
                       <div className="admin-table__actions admin-alunas__acoes">
                         {!u.is_admin && (u.access_blocked
                           ? <button className="admin-btn-sm" disabled={busy === u.id} onClick={() => run(u, 'unblock', {}, 'Acesso liberado.')}>Liberar</button>
