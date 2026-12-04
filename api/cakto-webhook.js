@@ -151,8 +151,18 @@ async function registrarAbandono(data) {
 // O Purchase fica com o Pixel da própria Cakto. Cada etapa sai uma vez por pedido.
 async function rastrearCheckoutNaMeta(event, order) {
   if (!order) return
-  if (order.offer_type && order.offer_type !== 'main') return
-  if (order.id && isKitProduct(order)) return
+  // O Kit (order bump) chega como pedido separado: vira só o evento KitAdicionado quando pago,
+  // pra montar público de quem levou e de quem não levou o Kit. Checkout e pagamento contam uma vez, no principal.
+  if ((order.offer_type && order.offer_type !== 'main') || (order.id && isKitProduct(order))) {
+    if (event !== 'purchase_approved' || !order.id) return
+    if (await alreadyProcessed(`meta_kit:${order.id}`)) return
+    await enviarEventosMeta([{
+      event_name: 'KitAdicionado', event_id: `kit:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
+      event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+      custom_data: { content_name: order.product?.name || 'Kit da Aluna', content_ids: ['kit-da-aluna'], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: order.utm_content || undefined },
+    }], { supabase })
+    return
+  }
   const abandono = event === 'checkout_abandonment'
   const chave = order.id ? String(order.id) : `${normalizeEmail(order.customerEmail)}:${order.offer?.id || ''}:${order.createdAt || today()}`
   if (!chave || chave.startsWith(':')) return
