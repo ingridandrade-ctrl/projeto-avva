@@ -103,6 +103,46 @@ async function hasAccess(email) {
   return Boolean(data && !data.access_blocked)
 }
 
+// Grava (ou atualiza) o pedido na tabela de vendas do rastreio, com tudo que a Cakto manda:
+// UTMs, fbp, fbc, endereço, valores e datas. É o que liga a venda à visita no painel.
+const num = (v) => (v == null || v === '' ? null : Number(v))
+async function registrarVenda(event, order) {
+  if (!order?.id) return
+  const c = order.customer || {}
+  const a = order.address || {}
+  const linha = {
+    pedido_id: String(order.id),
+    ref_id: order.refId || null,
+    evento: event,
+    status: order.status || null,
+    visitante: order.sck || null,
+    variante: order.utm_content || null,
+    valor: num(order.amount), valor_base: num(order.baseAmount), taxas: num(order.fees), desconto: num(order.discount),
+    metodo: order.paymentMethod || null, parcelas: order.installments ?? null, cupom: order.couponCode || null,
+    email: normalizeEmail(c.email) || null, nome: c.name || null, telefone: c.phone || null, documento: c.docNumber || null,
+    cidade: a.city || null, estado: a.state || null, pais: a.country || null, cep: a.zipcode || null,
+    utm_source: order.utm_source || null, utm_medium: order.utm_medium || null, utm_campaign: order.utm_campaign || null,
+    utm_term: order.utm_term || null, utm_content: order.utm_content || null, sck: order.sck || null,
+    fbp: order.fbp || null, fbc: order.fbc || null,
+    produto: order.product?.name || null, oferta: order.offer?.name || null, afiliado: order.affiliate || null, tipo_oferta: order.offer_type || null,
+    checkout_url: order.checkoutUrl || null,
+    criado_em: order.createdAt || null, pago_em: order.paidAt || null, reembolsado_em: order.refundedAt || null, chargeback_em: order.chargedbackAt || null,
+    dados: { reason: order.reason || null, refund_reason: order.refund_reason || null, refusal_category: order.refusal_category || null, parent_order: order.parent_order || null },
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('acervo_vendas').upsert(linha, { onConflict: 'pedido_id' })
+  if (error) console.error('acervo_vendas upsert', error)
+}
+
+// Abandono de checkout vira um evento do rastreio (não existe pedido)
+async function registrarAbandono(data) {
+  const { error } = await supabase.from('acervo_eventos').insert({
+    tipo: 'checkout_abandono',
+    dados: { email: normalizeEmail(data?.customerEmail) || null, nome: data?.customerName || null, oferta: data?.offer?.name || null, checkout_url: data?.checkoutUrl || null, criado_em: data?.createdAt || null },
+  })
+  if (error) console.error('acervo_eventos abandono', error)
+}
+
 const normalizeEmail = (v) => String(v || '').toLowerCase().trim()
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -254,10 +294,12 @@ export default async function handler(req, res) {
     const results = []
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
+        await registrarAbandono(order)
         results.push(await handleAbandonment(order))
         continue
       }
       if (!order?.id) continue
+      await registrarVenda(event, order)
       if (event === 'pix_gerado' || event === 'purchase_refused') {
         results.push(await handlePreSale(event, order))
         continue

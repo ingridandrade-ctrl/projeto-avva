@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
+import { rastrear, carregarPixel, linkCheckout } from '../../lib/acervoTrack'
 import { COLLECTIONS, NICHE_LABELS, itemTypeLabel } from '../../lib/catalog'
 import { TIPOS, TONS, DESTINOS } from '../../lib/adaptar'
 import DriveEmbed from '../../components/ads/DriveEmbed'
@@ -268,9 +270,18 @@ function Cta({ children, variante = 'terracotta', largo = false, checkout = fals
     e.preventDefault()
     alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const { checkoutUrl } = useContext(OfertaContext)
+  const { checkoutUrl, variante: versao } = useContext(OfertaContext)
+  const texto = typeof children === 'string' ? children : ''
+  function clicou(e) {
+    if (checkout) {
+      rastrear('checkout_click', { botao: texto }, { variante: versao, agora: true })
+      return
+    }
+    rastrear('cta_click', { botao: texto }, { variante: versao })
+    irParaOferta(e)
+  }
   return (
-    <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={checkout ? undefined : irParaOferta}>
+    <a className={`lp-cta lp-cta--${variante} ${largo ? 'lp-cta--largo' : ''}`} href={checkout ? checkoutUrl : '#oferta'} rel={checkout ? 'noopener' : undefined} onClick={clicou}>
       <i aria-hidden="true">✦</i>
       <span>{children}</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
@@ -491,35 +502,83 @@ function Logo({ className = '' }) {
 }
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota (ex.: /acervo-de-anuncios-flora)
-// Monta o link do checkout levando a variante do teste A/B e as UTMs que chegaram no endereço
-function montarCheckout(base, variante, search) {
-  const url = new URL(base)
-  const chegou = new URLSearchParams(search)
-  for (const [k, v] of chegou) if (k.startsWith('utm_') || k === 'src' || k === 'sck') url.searchParams.set(k, v)
-  if (variante && !url.searchParams.has('utm_content')) url.searchParams.set('utm_content', variante)
-  return url.toString()
+// Lê, uma vez por visita, o que o admin define pra cada versão (preço, checkout, status)
+// e o id do Pixel. Sem banco, a página usa o que está no código.
+function useVersaoDoAdmin(variante) {
+  const [versao, setVersao] = useState(null)
+  const [pixel, setPixel] = useState('')
+  useEffect(() => {
+    let vivo = true
+    Promise.all([
+      supabase.from('acervo_versoes').select('*').eq('id', variante).maybeSingle(),
+      supabase.from('acervo_config').select('valor').eq('chave', 'pixel_id').maybeSingle(),
+    ]).then(([v, c]) => {
+      if (!vivo) return
+      setVersao(v.data || false)
+      setPixel(c.data?.valor || '')
+    }).catch(() => { if (vivo) setVersao(false) })
+    return () => { vivo = false }
+  }, [variante])
+  return { versao, pixel }
 }
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota.
-// `variante` identifica a versão no teste A/B: vai no utm_content do checkout e no evento de página.
+// `variante` identifica a versão no teste A/B: vai no utm_content do checkout e nos eventos.
 export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
-  const { search } = useLocation()
-  const oferta = { ...OFERTA, ...ofertaProp }
-  oferta.checkoutUrl = montarCheckout(oferta.checkoutUrl, variante, search)
+  const { versao, pixel } = useVersaoDoAdmin(variante)
+  const doAdmin = versao ? {
+    preco: versao.preco, precoDe: versao.preco_de, precoNota: versao.preco_nota,
+    reforco: versao.reforco, checkoutUrl: versao.checkout_url || undefined,
+  } : {}
+  const oferta = { ...OFERTA, ...ofertaProp, ...Object.fromEntries(Object.entries(doAdmin).filter(([, v]) => v != null && v !== '')), variante }
+  oferta.checkoutUrl = linkCheckout(oferta.checkoutUrl, variante)
 
   useEffect(() => {
-    // Marca a variante pra Pixel/GTM (dataLayer) e pra quem inspecionar a página
     document.documentElement.dataset.acervoVariante = variante
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({ event: 'acervo_page_view', acervo_variante: variante })
-    if (typeof window.fbq === 'function') window.fbq('trackCustom', 'AcervoPageView', { variante })
   }, [variante])
+
+  // Pixel e visita: espera o banco responder (até 1,5 s) pra visita sair com o mesmo id nos dois lados.
+  // Se o banco demorar ou falhar, a visita é registrada mesmo assim.
+  const visitaRef = useRef(false)
+  useEffect(() => {
+    if (visitaRef.current) return
+    const registrar = () => {
+      if (visitaRef.current) return
+      visitaRef.current = true
+      if (pixel) carregarPixel(pixel)
+      rastrear('page_view', {}, { variante })
+    }
+    if (versao !== null) { registrar(); return }
+    const t = setTimeout(registrar, 1500)
+    return () => clearTimeout(t)
+  }, [versao, pixel, variante])
+
+  // Até onde a pessoa chegou: cada seção conta uma vez por visita
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return
+    const vistas = new Set()
+    const io = new IntersectionObserver((entradas) => {
+      for (const en of entradas) {
+        if (!en.isIntersecting) continue
+        const nome = en.target.dataset.secao
+        if (!nome || vistas.has(nome)) continue
+        vistas.add(nome)
+        rastrear('secao_vista', { secao: nome }, { variante })
+      }
+    }, { threshold: 0.35 })
+    document.querySelectorAll('[data-secao]').forEach(el => io.observe(el))
+    return () => io.disconnect()
+  }, [variante])
+
   const [aberta, setAberta] = useState(-1)
   const [analiseAberta, setAnaliseAberta] = useState(null) // índice da análise no pop-up
   const fecharRef = useRef(null)
   const origemRef = useRef(null)
 
   function abrirAnalise(i, e) {
+    rastrear('espiadinha_aberta', { anuncio: ESPIADINHA[i]?.title }, { variante })
     origemRef.current = e?.currentTarget || null
     setAnaliseAberta(i)
   }
@@ -574,13 +633,15 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
     document.title = 'Acervo de Anúncios — AVVA Hub'
   }, [])
 
+  if (versao && versao.status !== 'ativa' && variante !== '1') return <Navigate to="/acervo-de-anuncios" replace />
+
   return (
     <OfertaContext.Provider value={oferta}>
     <div className={`lp lp--${variante}`} data-variante={variante}>
       {/* ── 1. Hero ── */}
       <div className="lp-moldura">
       <div className="lp-moldura__inner">
-      <section className="lp-hero" id="topo">
+      <section className="lp-hero" id="topo" data-secao="hero">
         <div className="lp-hero__inner">
           <div className="lp-hero__logo">
             <img className="lp-logomarca" src="/acervo/logo.webp" alt="acervo de anúncios" width="1140" height="970" fetchPriority="high" />
@@ -600,7 +661,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       <Letreiro />
 
       {/* ── 2. Veja por dentro (vídeo ou mockup) ── */}
-      <section className="lp-section lp-dentro" id="por-dentro">
+      <section className="lp-section lp-dentro" id="por-dentro" data-secao="o-que-encontra">
         <div className="lp-container">
           <Reveal className="lp-dentro__head">
             <span className="lp-pill">Veja por dentro</span>
@@ -696,7 +757,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       {/* ── 3. Como funciona, em 3 prints ── */}
       {/* ── 4. O que é + coleções ── */}
       {/* ── 4b. Fazer a minha versão (a ferramenta) ── */}
-      <section className="lp-section lp-ia" id="ferramenta">
+      <section className="lp-section lp-ia" id="ferramenta" data-secao="como-funciona">
         <div className="lp-container">
           <Reveal className="lp-ia__head">
             <span className="lp-pill">Como funciona</span>
@@ -791,7 +852,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       </section>
 
       {/* ── 5. Dar uma espiadinha + bônus (marrom) ── */}
-      <section className="lp-section lp-espiada" id="espiadinha">
+      <section className="lp-section lp-espiada" id="espiadinha" data-secao="espiadinha">
         <div className="lp-container">
           <Reveal className="lp-espiada__head">
             <span className="lp-pill lp-pill--terra">Dar uma espiadinha</span>
@@ -845,7 +906,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       )}
 
       {/* ── 8. Investimento ── */}
-      <section className="lp-section lp-invest" id="oferta">
+      <section className="lp-section lp-invest" id="oferta" data-secao="preco">
         <Reveal className="lp-container lp-container--narrow lp-invest__inner">
           <Reveal className="lp-head">
             <span className="lp-pill">Investimento</span>
@@ -888,7 +949,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       </section>
 
       {/* ── 2. Pra quem é ── */}
-      <section className="lp-section lp-praquem">
+      <section className="lp-section lp-praquem" data-secao="pra-quem">
         <i className="lp-ondas lp-ondas--praquem" aria-hidden="true" />
         <div className="lp-container">
           <Reveal className="lp-head">
@@ -908,7 +969,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       </section>
 
       {/* ── 10. Fechamento: cenário A x cenário B ── */}
-      <section className="lp-section lp-cenarios">
+      <section className="lp-section lp-cenarios" data-secao="30-dias">
         <div className="lp-container lp-container--narrow">
           <Reveal className="lp-head">
             <span className="lp-pill">Na prática</span>
@@ -946,7 +1007,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       </section>
 
       {/* ── Quem faz o acervo ── */}
-      <section className="lp-section lp-quem" id="quem">
+      <section className="lp-section lp-quem" id="quem" data-secao="quem-faz">
         <i className="lp-ondas lp-ondas--quem" aria-hidden="true" />
         <div className="lp-container lp-quem__grid">
           <Reveal className="lp-quem__colagem" aria-hidden="true">
@@ -977,7 +1038,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       </section>
 
       {/* ── 9. FAQ ── */}
-      <section className="lp-section lp-faq">
+      <section className="lp-section lp-faq" data-secao="faq">
         <div className="lp-container lp-container--narrow">
           <Reveal className="lp-faq__head">
             <span className="lp-pill lp-pill--terra">Dúvidas</span>

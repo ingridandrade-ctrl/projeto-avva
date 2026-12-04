@@ -1,0 +1,174 @@
+// Painel admin > Acervo > Versões e Métricas.
+//
+// POST /api/acervo-admin  { action, ...dados }   (token da sessão no header; só admin)
+//   versoes.list                      lista as versões da página
+//   versoes.save   { versao }         cria ou atualiza uma versão
+//   config.get                        pixel_id e afins
+//   config.save    { chave, valor }   grava uma configuração
+//   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }
+//   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
+
+async function requireAdmin(req) {
+  const auth = req.headers.authorization || ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+  if (!token) return null
+  const { data, error } = await supabase.auth.getUser(token)
+  if (error || !data?.user) return null
+  const { data: profile } = await supabase.from('users').select('id, email, is_admin').eq('id', data.user.id).maybeSingle()
+  return profile?.is_admin ? profile : null
+}
+
+const CAMPOS_VERSAO = ['id', 'codigo', 'nome', 'rota', 'status', 'preco', 'preco_de', 'preco_nota', 'reforco', 'checkout_url', 'o_que_muda', 'inicio', 'fim']
+const CONFIG_PUBLICA = new Set(['pixel_id'])
+
+async function salvarVersao(v) {
+  const linha = {}
+  for (const k of CAMPOS_VERSAO) if (k in v) linha[k] = v[k] === '' && (k === 'inicio' || k === 'fim') ? null : v[k]
+  if (!linha.id || !linha.rota) return { error: 'Versão precisa de id e rota.' }
+  linha.updated_at = new Date().toISOString()
+  const { data, error } = await supabase.from('acervo_versoes').upsert(linha, { onConflict: 'id' }).select().maybeSingle()
+  if (error) return { error: error.message }
+  return { versao: data }
+}
+
+// Busca tudo do período em poucas consultas e agrega aqui (volume pequeno)
+async function metricas({ de, ate }) {
+  const ini = de ? new Date(de).toISOString() : new Date(Date.now() - 30 * 864e5).toISOString()
+  const fim = ate ? new Date(new Date(ate).getTime() + 864e5).toISOString() : new Date(Date.now() + 864e5).toISOString()
+
+  const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }] = await Promise.all([
+    supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
+    supabase.from('acervo_vendas').select('*').gte('criado_em', ini).lt('criado_em', fim).order('criado_em', { ascending: false }).limit(5000),
+  ])
+  if (e1 || e2) return { error: (e1 || e2).message }
+
+  const aprovadas = vendas.filter(v => v.status === 'paid')
+  const soma = (lista) => lista.reduce((t, v) => t + (Number(v.valor) || 0), 0)
+
+  function funil(filtro) {
+    const ev = eventos.filter(filtro.ev)
+    const vd = aprovadas.filter(filtro.vd)
+    const visitantes = new Set(ev.filter(e => e.tipo === 'page_view').map(e => e.visitante))
+    const preco = new Set(ev.filter(e => e.tipo === 'secao_vista' && e.dados?.secao === 'preco').map(e => e.visitante))
+    const cliques = new Set(ev.filter(e => e.tipo === 'checkout_click').map(e => e.visitante))
+    return {
+      visitas: ev.filter(e => e.tipo === 'page_view').length,
+      visitantes: visitantes.size,
+      chegaram_no_preco: preco.size,
+      clicaram_comprar: cliques.size,
+      vendas: vd.length,
+      receita: soma(vd),
+    }
+  }
+
+  const resumo = funil({ ev: () => true, vd: () => true })
+
+  const variantes = [...new Set([...eventos.map(e => e.variante), ...aprovadas.map(v => v.variante)].filter(Boolean))].sort()
+  const porVersao = variantes.map(v => ({ variante: v, ...funil({ ev: e => e.variante === v, vd: s => s.variante === v }) }))
+
+  const chaveOrigem = (o) => [o.utm_source || '(sem origem)', o.utm_campaign || '', o.utm_content && o.utm_content.length > 2 ? o.utm_content : ''].join(' · ').replace(/( · )+$/, '')
+  const origens = {}
+  for (const e of eventos.filter(e => e.tipo === 'page_view')) {
+    const k = chaveOrigem(e); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
+    origens[k].visitas++
+  }
+  for (const v of aprovadas) {
+    const k = chaveOrigem(v); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
+    origens[k].vendas++; origens[k].receita += Number(v.valor) || 0
+  }
+  const porOrigem = Object.values(origens).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 40)
+
+  const porDispositivo = {}
+  for (const e of eventos.filter(e => e.tipo === 'page_view')) {
+    const k = e.dispositivo || '?'; porDispositivo[k] = (porDispositivo[k] || 0) + 1
+  }
+
+  // Até onde as pessoas chegam: visitantes únicos que viram cada seção
+  const secoes = {}
+  for (const e of eventos.filter(e => e.tipo === 'secao_vista')) {
+    const k = e.dados?.secao || '?'; secoes[k] = secoes[k] || new Set(); secoes[k].add(e.visitante)
+  }
+  const ORDEM = ['hero', 'o-que-encontra', 'como-funciona', 'espiadinha', 'preco', 'pra-quem', '30-dias', 'quem-faz', 'faq']
+  const leitura = ORDEM.map(k => ({ secao: k, visitantes: secoes[k]?.size || 0 }))
+
+  const espiadinhas = eventos.filter(e => e.tipo === 'espiadinha_aberta').length
+  const abandonos = eventos.filter(e => e.tipo === 'checkout_abandono').length
+
+  // Jornada de cada venda: primeira visita e origem do visitante
+  const porVisitante = {}
+  for (const e of eventos) {
+    if (!e.visitante) continue
+    const j = porVisitante[e.visitante] = porVisitante[e.visitante] || { primeira: e.created_at, visitas: 0, secoes: new Set() }
+    if (e.created_at < j.primeira) j.primeira = e.created_at
+    if (e.tipo === 'page_view') j.visitas++
+    if (e.tipo === 'secao_vista' && e.dados?.secao) j.secoes.add(e.dados.secao)
+  }
+  const lista = vendas.slice(0, 200).map(v => {
+    const j = v.visitante ? porVisitante[v.visitante] : null
+    return {
+      pedido_id: v.pedido_id, ref_id: v.ref_id, status: v.status, evento: v.evento, variante: v.variante,
+      valor: v.valor, metodo: v.metodo, nome: v.nome, email: v.email, cidade: v.cidade, estado: v.estado,
+      utm_source: v.utm_source, utm_campaign: v.utm_campaign, utm_content: v.utm_content, utm_term: v.utm_term,
+      fbc: Boolean(v.fbc), fbp: Boolean(v.fbp), criado_em: v.criado_em, pago_em: v.pago_em,
+      jornada: j ? { primeira_visita: j.primeira, visitas: j.visitas, secoes: j.secoes.size } : null,
+    }
+  })
+
+  const pendentes = vendas.filter(v => v.status === 'waiting_payment').length
+  const reembolsos = vendas.filter(v => ['refunded', 'chargedback', 'refund_requested'].includes(v.status)).length
+
+  return {
+    periodo: { de: ini, ate: fim },
+    resumo: { ...resumo, espiadinhas, abandonos, pendentes, reembolsos, eventos: eventos.length },
+    porVersao, porOrigem, porDispositivo, leitura, vendas: lista,
+  }
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
+  const admin = await requireAdmin(req)
+  if (!admin) return res.status(401).json({ error: 'Sem permissão.' })
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {}
+  const { action } = body
+  try {
+    if (action === 'versoes.list') {
+      const { data, error } = await supabase.from('acervo_versoes').select('*').order('id')
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ versoes: data })
+    }
+    if (action === 'versoes.save') return res.status(200).json(await salvarVersao(body.versao || {}))
+    if (action === 'config.get') {
+      const { data } = await supabase.from('acervo_config').select('chave, valor, publico, updated_at')
+      return res.status(200).json({ config: data || [], capi: Boolean(process.env.META_CAPI_TOKEN) })
+    }
+    if (action === 'config.save') {
+      const chave = String(body.chave || '')
+      if (!chave) return res.status(400).json({ error: 'Chave vazia.' })
+      const { error } = await supabase.from('acervo_config').upsert({ chave, valor: String(body.valor ?? ''), publico: CONFIG_PUBLICA.has(chave), updated_at: new Date().toISOString() }, { onConflict: 'chave' })
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'mudancas.list') {
+      const { data, error } = await supabase.from('acervo_mudancas').select('*').order('created_at', { ascending: false }).limit(200)
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ mudancas: data })
+    }
+    if (action === 'mudancas.add') {
+      const o_que_mudou = String(body.o_que_mudou || '').trim()
+      if (!o_que_mudou) return res.status(400).json({ error: 'Diga o que mudou.' })
+      const { error } = await supabase.from('acervo_mudancas').insert({ versao: body.versao || null, o_que_mudou, por_que: String(body.por_que || ''), quem: admin.email || '' })
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'metricas') return res.status(200).json(await metricas(body))
+    return res.status(400).json({ error: 'Ação desconhecida.' })
+  } catch (err) {
+    console.error('acervo-admin', err)
+    return res.status(500).json({ error: 'Erro interno.' })
+  }
+}

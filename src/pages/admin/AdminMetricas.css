@@ -1,0 +1,32 @@
+.adm-metricas__periodos { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-metricas__erro { padding: 16px 20px; color: var(--a-danger); margin-bottom: 20px; }
+.adm-metricas__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 22px; transition: opacity 0.2s; }
+.adm-metricas__cards.is-busy { opacity: 0.6; }
+.adm-metricas__card { background: var(--a-surface); border: 1px solid var(--a-line-soft); border-radius: var(--a-r-lg); padding: 18px 20px; box-shadow: var(--a-shadow); }
+.adm-metricas__card strong { display: block; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--a-ink); font-variant-numeric: tabular-nums; }
+.adm-metricas__card span { display: block; margin-top: 6px; font-size: 0.9rem; color: var(--a-ink-3); }
+.adm-metricas__card small { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--a-ink-2); }
+.adm-metricas__card.is-destaque strong { color: var(--a-teal); }
+.adm-metricas__bloco { margin-bottom: 22px; }
+.adm-metricas__dica { font-size: 0.85rem; color: var(--a-ink-3); }
+.adm-metricas__duas { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.adm-metricas__scroll { overflow-x: auto; }
+.adm-metricas__tabela { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.adm-metricas__tabela th { text-align: left; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-ink-3); padding: 8px 10px; border-bottom: 1px solid var(--a-line); white-space: nowrap; }
+.adm-metricas__tabela td { padding: 10px; border-bottom: 1px solid var(--a-line-soft); vertical-align: top; }
+.adm-metricas__tabela td small { display: block; color: var(--a-ink-3); font-size: 0.8rem; }
+.adm-metricas__tabela tr.is-refunded td, .adm-metricas__tabela tr.is-chargedback td { color: var(--a-ink-3); }
+.adm-metricas__st { display: inline-block; padding: 3px 9px; border-radius: 100px; font-size: 0.78rem; font-weight: 700; background: var(--a-line-soft); color: var(--a-ink-2); white-space: nowrap; }
+.adm-metricas__st--paid { background: rgba(47, 125, 79, 0.12); color: var(--a-ok); }
+.adm-metricas__st--waiting_payment { background: rgba(150, 94, 65, 0.12); color: var(--a-accent); }
+.adm-metricas__st--refunded, .adm-metricas__st--chargedback, .adm-metricas__st--refused { background: rgba(179, 57, 43, 0.08); color: var(--a-danger); }
+.adm-metricas__leitura { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-metricas__leitura li { display: grid; grid-template-columns: 170px 1fr 48px; align-items: center; gap: 10px; font-size: 0.9rem; }
+.adm-metricas__leitura li span { color: var(--a-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-metricas__leitura li i { display: block; height: 10px; border-radius: 100px; background: var(--a-teal); min-width: 2px; opacity: 0.85; }
+.adm-metricas__leitura li b { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-metricas__vazio { margin: 12px 0 0; font-size: 0.9rem; color: var(--a-ink-3); }
+@media (max-width: 900px) {
+  .adm-metricas__duas { grid-template-columns: 1fr; }
+  .adm-metricas__leitura li { grid-template-columns: 120px 1fr 40px; }
+}

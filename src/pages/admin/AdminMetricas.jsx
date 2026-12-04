@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../../hooks/useAuth'
+import { acervoAdmin } from '../../lib/acervoAdminApi'
+import './AdminMetricas.css'
+
+const brl = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(n) || 0)
+const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(1).replace('.', ',')}%` : '—')
+const fmtHora = (iso) => (iso ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(iso)) : '')
+const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
+const SECOES = { hero: 'Topo', 'o-que-encontra': 'O que você vai encontrar', 'como-funciona': 'Como funciona', espiadinha: 'Espiadinha', preco: 'Preço', 'pra-quem': 'Pra quem é', '30-dias': 'Daqui a 30 dias', 'quem-faz': 'Quem faz', faq: 'FAQ' }
+const STATUS = { paid: 'Paga', waiting_payment: 'Pix pendente', refused: 'Recusada', refunded: 'Reembolsada', chargedback: 'Chargeback', refund_requested: 'Pedido de reembolso', canceled: 'Cancelada' }
+
+const PERIODOS = [
+  { label: 'Hoje', dias: 0 },
+  { label: '7 dias', dias: 7 },
+  { label: '30 dias', dias: 30 },
+  { label: '90 dias', dias: 90 },
+]
+
+export default function AdminMetricas() {
+  const { session } = useAuth()
+  const [dias, setDias] = useState(30)
+  const [m, setM] = useState(null)
+  const [erro, setErro] = useState(null)
+  const [carregando, setCarregando] = useState(false)
+
+  const periodo = useMemo(() => {
+    const ate = new Date()
+    const de = new Date(ate.getTime() - dias * 864e5)
+    return { de: diaISO(de), ate: diaISO(ate) }
+  }, [dias])
+
+  useEffect(() => {
+    if (!session) return
+    let vivo = true
+    Promise.resolve().then(() => { if (vivo) setCarregando(true) })
+    acervoAdmin(session, 'metricas', periodo).then(out => {
+      if (!vivo) return
+      setCarregando(false)
+      if (out.error) setErro(out.error)
+      else { setErro(null); setM(out) }
+    })
+    return () => { vivo = false }
+  }, [session, periodo])
+
+  const r = m?.resumo
+  const maxLeitura = Math.max(1, ...(m?.leitura || []).map(l => l.visitantes))
+
+  return (
+    <div className="adm-metricas">
+      <div className="adm-page-header">
+        <div>
+          <span className="adm-eyebrow">Acervo de Anúncios</span>
+          <h1>Métricas da página</h1>
+          <p>Visitas, cliques e vendas por versão e por origem. As vendas vêm da Cakto; o resto, da própria página.</p>
+        </div>
+        <div className="adm-metricas__periodos">
+          {PERIODOS.map(p => <button key={p.dias} type="button" className={`adm-btn adm-btn--sm ${dias === p.dias ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => setDias(p.dias)}>{p.label}</button>)}
+        </div>
+      </div>
+
+      {erro && <div className="adm-card adm-metricas__erro">{erro}</div>}
+      {!m && !erro && <div className="adm-empty">{carregando ? 'Carregando…' : ''}</div>}
+
+      {m && (
+        <>
+          <div className={`adm-metricas__cards ${carregando ? 'is-busy' : ''}`}>
+            <Card n={r.visitantes} rotulo="Visitantes" sub={`${r.visitas} visitas`} />
+            <Card n={r.chegaram_no_preco} rotulo="Chegaram no preço" sub={pct(r.chegaram_no_preco, r.visitantes) + ' dos visitantes'} />
+            <Card n={r.clicaram_comprar} rotulo="Clicaram em comprar" sub={pct(r.clicaram_comprar, r.visitantes) + ' dos visitantes'} />
+            <Card n={r.vendas} rotulo="Vendas aprovadas" sub={pct(r.vendas, r.visitantes) + ' de conversão'} destaque />
+            <Card n={brl(r.receita)} rotulo="Receita" sub={r.vendas ? `${brl(r.receita / r.vendas)} por venda` : ''} />
+            <Card n={r.pendentes} rotulo="Pix pendentes" sub={`${r.abandonos} abandonos de checkout`} />
+          </div>
+
+          <section className="adm-card adm-metricas__bloco">
+            <div className="adm-card__header"><h2>Funil por versão</h2><span className="adm-metricas__dica">Teste A/B: compare a conversão. Diferença pequena com poucas vendas ainda é inconclusiva.</span></div>
+            <div className="adm-card__body adm-metricas__scroll">
+              {m.porVersao.length === 0 ? <p className="adm-metricas__vazio">Sem eventos no período. Assim que a página receber visitas, o funil aparece aqui.</p> : (
+                <table className="adm-metricas__tabela">
+                  <thead><tr><th>Versão</th><th>Visitantes</th><th>Chegaram no preço</th><th>Clicaram em comprar</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
+                  <tbody>
+                    {m.porVersao.map(v => (
+                      <tr key={v.variante}>
+                        <td><strong>Versão {v.variante}</strong></td>
+                        <td>{v.visitantes}</td>
+                        <td>{v.chegaram_no_preco} <small>{pct(v.chegaram_no_preco, v.visitantes)}</small></td>
+                        <td>{v.clicaram_comprar} <small>{pct(v.clicaram_comprar, v.visitantes)}</small></td>
+                        <td>{v.vendas}</td>
+                        <td><strong>{pct(v.vendas, v.visitantes)}</strong></td>
+                        <td>{brl(v.receita)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+
+          <div className="adm-metricas__duas">
+            <section className="adm-card adm-metricas__bloco">
+              <div className="adm-card__header"><h2>Até onde as pessoas leem</h2></div>
+              <div className="adm-card__body">
+                <ul className="adm-metricas__leitura">
+                  {m.leitura.map(l => (
+                    <li key={l.secao}>
+                      <span>{SECOES[l.secao] || l.secao}</span>
+                      <i style={{ width: `${(100 * l.visitantes) / maxLeitura}%` }} />
+                      <b>{l.visitantes}</b>
+                    </li>
+                  ))}
+                </ul>
+                <p className="adm-metricas__vazio">Visitantes únicos que viram cada seção. {r.espiadinhas} aberturas da espiadinha no período.</p>
+              </div>
+            </section>
+
+            <section className="adm-card adm-metricas__bloco">
+              <div className="adm-card__header"><h2>Dispositivo</h2></div>
+              <div className="adm-card__body">
+                <ul className="adm-metricas__leitura">
+                  {Object.entries(m.porDispositivo).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                    <li key={k}><span>{k}</span><i style={{ width: `${(100 * n) / Math.max(1, r.visitas)}%` }} /><b>{n}</b></li>
+                  ))}
+                </ul>
+                {!Object.keys(m.porDispositivo).length && <p className="adm-metricas__vazio">Sem visitas no período.</p>}
+              </div>
+            </section>
+          </div>
+
+          <section className="adm-card adm-metricas__bloco">
+            <div className="adm-card__header"><h2>Por origem</h2><span className="adm-metricas__dica">utm_source · campanha · criativo</span></div>
+            <div className="adm-card__body adm-metricas__scroll">
+              {m.porOrigem.length === 0 ? <p className="adm-metricas__vazio">Nenhuma origem ainda.</p> : (
+                <table className="adm-metricas__tabela">
+                  <thead><tr><th>Origem</th><th>Visitas</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
+                  <tbody>
+                    {m.porOrigem.map(o => (
+                      <tr key={o.origem}><td>{o.origem}</td><td>{o.visitas}</td><td>{o.vendas}</td><td>{pct(o.vendas, o.visitas)}</td><td>{brl(o.receita)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+
+          <section className="adm-card adm-metricas__bloco">
+            <div className="adm-card__header"><h2>Vendas e pedidos</h2><span className="adm-metricas__dica">Tudo que a Cakto mandou no período, com a jornada de quem passou pela página.</span></div>
+            <div className="adm-card__body adm-metricas__scroll">
+              {m.vendas.length === 0 ? <p className="adm-metricas__vazio">Nenhum pedido no período. Eles entram aqui assim que a Cakto avisar pelo webhook.</p> : (
+                <table className="adm-metricas__tabela">
+                  <thead><tr><th>Quando</th><th>Status</th><th>Valor</th><th>Quem</th><th>Versão</th><th>Origem</th><th>Jornada</th><th>Meta</th></tr></thead>
+                  <tbody>
+                    {m.vendas.map(v => (
+                      <tr key={v.pedido_id} className={`is-${v.status}`}>
+                        <td>{fmtHora(v.criado_em)}</td>
+                        <td><span className={`adm-metricas__st adm-metricas__st--${v.status}`}>{STATUS[v.status] || v.status}</span></td>
+                        <td>{brl(v.valor)}<small>{v.metodo}</small></td>
+                        <td>{v.nome || '—'}<small>{v.cidade ? `${v.cidade}/${v.estado}` : v.email}</small></td>
+                        <td>{v.variante || '—'}</td>
+                        <td>{v.utm_source || '—'}<small>{[v.utm_campaign, v.utm_content].filter(Boolean).join(' · ')}</small></td>
+                        <td>{v.jornada ? <>{v.jornada.visitas} visita{v.jornada.visitas === 1 ? '' : 's'}<small>primeira em {fmtHora(v.jornada.primeira_visita)}</small></> : <small>sem visita ligada</small>}</td>
+                        <td><small>{v.fbc ? 'fbc' : ''} {v.fbp ? 'fbp' : ''}{!v.fbc && !v.fbp ? '—' : ''}</small></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Card({ n, rotulo, sub, destaque }) {
+  return (
+    <div className={`adm-metricas__card ${destaque ? 'is-destaque' : ''}`}>
+      <strong>{n}</strong>
+      <span>{rotulo}</span>
+      {sub && <small>{sub}</small>}
+    </div>
+  )
+}

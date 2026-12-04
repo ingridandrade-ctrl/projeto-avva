@@ -14,6 +14,8 @@ export const PRODUCTS = {
       { to: 'paginas', label: 'Páginas' },
       { to: 'colecoes', label: 'Coleções e capas' },
       { to: 'sugestoes', label: 'Sugestões' },
+      { to: 'versoes', label: 'Versões da página' },
+      { to: 'metricas', label: 'Métricas' },
     ],
   },
   kit: {
