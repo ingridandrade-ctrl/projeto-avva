@@ -71,7 +71,7 @@ export default function AdminMetricas() {
             <Card n={r.clicaram_comprar} rotulo="Clicaram em comprar" sub={pct(r.clicaram_comprar, r.visitantes) + ' dos visitantes'} />
             <Card n={r.abriram_checkout ?? 0} rotulo="Abriram o checkout" sub={r.clicaram_comprar ? pct(r.abriram_checkout || 0, r.clicaram_comprar) + ' dos cliques' : 'segundo a Cakto'} />
             <Card n={r.vendas} rotulo="Vendas aprovadas" sub={pct(r.vendas, r.visitantes) + ' de conversão'} destaque />
-            <Card n={brl(r.receita)} rotulo="Receita" sub={r.vendas ? `${brl(r.receita / r.vendas)} por venda` : ''} />
+            <Card n={brl(r.receita)} rotulo="Receita" sub={r.vendas ? `${brl(r.receita / r.vendas)} por venda · ${r.com_kit || 0} levaram o Kit` : ''} />
             <Card n={r.pendentes} rotulo="Pix pendentes" sub={`${r.abandonos} abandonos de checkout`} />
           </div>
 
