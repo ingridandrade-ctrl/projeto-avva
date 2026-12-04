@@ -569,7 +569,9 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
         vistas.add(nome)
         rastrear('secao_vista', { secao: nome }, { variante })
       }
-    }, { threshold: 0.35 })
+    // Conta quando qualquer parte da seção entra na metade de cima da tela: assim seções
+    // mais altas que a tela também contam (com threshold por porcentagem elas nunca contavam)
+    }, { rootMargin: '0px 0px -50% 0px', threshold: 0 })
     document.querySelectorAll('[data-secao]').forEach(el => io.observe(el))
     return () => io.disconnect()
   }, [variante])
