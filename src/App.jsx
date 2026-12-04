@@ -8,12 +8,6 @@ import LoginPage from './pages/login/LoginPage'
 import MemberDashboard from './pages/dashboard/MemberDashboard'
 import FormFlora from './pages/FormFlora'
 
-// Versão 2 da página do acervo (/acervo-de-anuncios-2), a dos anúncios. O que não estiver aqui vem da versão 1.
-const ACERVO_V2 = {
-  preco: 'R$ 67',
-  reforco: 'Dá menos de R$ 0,20 por dia. Um anúncio que não vende custa beeeem mais que isso.', // 67 / 365 = R$ 0,18
-  checkoutUrl: 'https://pay.cakto.com.br/38gyimx',
-}
 
 
 
@@ -38,6 +32,8 @@ const SearchPage = lazy(() => import('./pages/search/SearchPage'))
 const FavoritesPage = lazy(() => import('./pages/favorites/FavoritesPage'))
 const AdminCollections = lazy(() => import('./pages/admin/AdminCollections'))
 const AdminSugestoes = lazy(() => import('./pages/admin/AdminSugestoes'))
+const AdminVersoes = lazy(() => import('./pages/admin/AdminVersoes'))
+const AdminMetricas = lazy(() => import('./pages/admin/AdminMetricas'))
 const FormIngrid = lazy(() => import('./pages/FormIngrid'))
 const Confirmacao = lazy(() => import('./pages/Confirmacao'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -81,9 +77,9 @@ export default function App() {
             <Route path="/aplicacao/dashboard" element={<Navigate to="/admin/mentoria" replace />} />
 
             {/* ── Página de vendas do Acervo de Anúncios (pública) ── */}
-            {/* Teste A/B: /acervo-de-anuncios é a versão 1 (oficial, R$ 87); /acervo-de-anuncios-2 é a versão 2, usada nos anúncios (R$ 67) */}
+            {/* Teste A/B: versão 1 (oficial) e versão 2 (anúncios). Preço, checkout e status vêm do admin (tabela acervo_versoes) */}
             <Route path="/acervo-de-anuncios" element={<AcervoPage variante="1" />} />
-            <Route path="/acervo-de-anuncios-2" element={<AcervoPage variante="2" oferta={ACERVO_V2} />} />
+            <Route path="/acervo-de-anuncios-2" element={<AcervoPage variante="2" />} />
             <Route path="/acervo-de-anuncios-flora" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo-de-anuncios-afiliados" element={<Navigate to="/acervo-de-anuncios" replace />} />
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
@@ -138,6 +134,8 @@ export default function App() {
                 <Route path="paginas/:id/editar" element={<AdminAdForm kind="pagina" />} />
                 <Route path="colecoes" element={<AdminCollections />} />
                 <Route path="sugestoes" element={<AdminSugestoes />} />
+                <Route path="versoes" element={<AdminVersoes />} />
+                <Route path="metricas" element={<AdminMetricas />} />
                 <Route path="itens" element={<AdminKit />} />
               </Route>
 
