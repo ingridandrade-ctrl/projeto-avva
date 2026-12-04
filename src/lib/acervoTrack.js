@@ -71,11 +71,8 @@ function enviar() {
 }
 
 // Nome de cada evento na Meta. Eventos padrão vão com fbq('track'); os nossos, com fbq('trackCustom').
-// A seção "hero" não vai: é o próprio PageView. O mesmo mapa vive em lib/metaCapi.js (servidor).
-const SECOES_META = {
-  'o-que-encontra': 'ViewContent', 'como-funciona': 'SecaoComoFunciona', espiadinha: 'SecaoEspiadinha', preco: 'SecaoPreco',
-  'pra-quem': 'SecaoPraQuem', '30-dias': 'Secao30Dias', 'quem-faz': 'SecaoQuemFaz', faq: 'SecaoFAQ',
-}
+// Só duas seções vão pra Meta (as outras ficam no nosso painel). O mesmo mapa vive em lib/metaCapi.js.
+const SECOES_META = { 'o-que-encontra': 'ViewContent', preco: 'SecaoPreco' }
 const PADRAO_META = new Set(['PageView', 'ViewContent', 'InitiateCheckout'])
 const PRODUTO = { content_name: 'Acervo de Anúncios', content_ids: ['acervo-anuncios'], content_type: 'product' }
 function nomeMeta(tipo, dados) {
@@ -141,4 +138,13 @@ export function linkCheckout(base, variante) {
   if (utm.fbclid) url.searchParams.set('fbclid', utm.fbclid)
   url.searchParams.set('sck', visitanteId())
   return url.toString()
+}
+
+// Carrega o Microsoft Clarity (mapa de calor e gravações) uma vez, com o id vindo do admin
+export function carregarClarity(id) {
+  if (!id || typeof window === 'undefined' || window.clarity) return
+  window.clarity = function () { (window.clarity.q = window.clarity.q || []).push(arguments) }
+  const t = document.createElement('script'); t.async = true; t.src = `https://www.clarity.ms/tag/${encodeURIComponent(id)}`
+  document.head.appendChild(t)
+  try { window.clarity('identify', visitanteId()) } catch { /* ignora */ }
 }
