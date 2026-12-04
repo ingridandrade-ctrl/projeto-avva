@@ -70,6 +70,17 @@ function isFromCakto(req, rawBody, payload, secret) {
   return safeEqual(payload?.secret, secret)
 }
 
+// Só a compra do Acervo libera a área de membros. Outros produtos (Planilha de
+// Projeções como order bump ou vendida sozinha) ficam registrados em acervo_vendas
+// e na Meta, mas não criam conta nem bloqueiam acesso.
+const ACERVO_PRODUCT_ID = '1f37e424-2a13-4830-9e11-ae31aae17aac'
+function isAcervoProduct(order) {
+  const product = order?.product || {}
+  const id = process.env.CAKTO_PRODUCT_ID || ACERVO_PRODUCT_ID
+  if (product.id === id || product.short_id === id) return true
+  return /acervo/i.test(product.name || '')
+}
+
 function isKitProduct(order) {
   const kitId = process.env.CAKTO_KIT_PRODUCT_ID
   const product = order?.product || {}
@@ -208,6 +219,7 @@ async function handlePreSale(event, order) {
   if (!email) return { skipped: 'missing_email' }
   if (order.offer_type && order.offer_type !== 'main') return { email, skipped: order.offer_type }
   if (isKitProduct(order)) return { email, skipped: 'kit' }
+  if (!isAcervoProduct(order)) return { email, skipped: 'outro_produto' }
 
   // Pix: um e-mail por Pix gerado. Cartão recusado: no máximo um por dia,
   // mesmo que a pessoa tente várias vezes.
@@ -351,6 +363,10 @@ export default async function handler(req, res) {
       }
       if (await alreadyProcessed(`${event}:${order.id}`)) {
         results.push({ id: order.id, duplicate: true })
+        continue
+      }
+      if (!isAcervoProduct(order) && !isKitProduct(order)) {
+        results.push({ id: order.id, skipped: 'outro_produto', produto: order.product?.name || null })
         continue
       }
       if (event === 'purchase_approved') {
