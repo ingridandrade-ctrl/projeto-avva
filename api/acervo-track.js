@@ -8,12 +8,9 @@
 //
 // POST /api/acervo-track  { eventos: [ { tipo, id, visitante, sessao, variante, rota, url, referrer, utm, fbclid, fbp, fbc, dados } ] }
 //
-// Variáveis de ambiente (opcionais):
-//   META_CAPI_TOKEN   token da API de Conversões (Gerenciador de Eventos > Configurações)
-//   META_PIXEL_ID     id do Pixel (se não vier, usa o da tabela acervo_config)
-//   META_TEST_CODE    código de teste do Gerenciador de Eventos, só enquanto valida
-import crypto from 'node:crypto'
+// Quais eventos vão pra Meta e com que nome está em lib/metaCapi.js.
 import { createClient } from '@supabase/supabase-js'
+import { nomeMeta, PRODUTO_ACERVO, hashear, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -37,52 +34,31 @@ function ipDoPedido(req) {
   return (Array.isArray(xf) ? xf[0] : String(xf || '')).split(',')[0].trim() || req.socket?.remoteAddress || null
 }
 
-// Eventos da página que também vão pra Meta, com o nome que o Pixel usa
-const PARA_META = {
-  page_view: 'PageView',
-  espiadinha_aberta: 'ViewContent',
-  checkout_click: 'InitiateCheckout',
-}
-
-const sha = (v) => crypto.createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex')
-
+// Eventos da página que também vão pra Meta (nome e dados do produto vêm do lib/metaCapi.js)
 async function enviarParaMeta(eventos, { ip, ua }) {
-  const token = process.env.META_CAPI_TOKEN
-  if (!token) return { skipped: 'sem_token' }
-  let pixel = process.env.META_PIXEL_ID
-  if (!pixel) {
-    const { data } = await supabase.from('acervo_config').select('valor').eq('chave', 'pixel_id').maybeSingle()
-    pixel = data?.valor
+  const data = []
+  for (const e of eventos) {
+    const nome = nomeMeta(e.tipo, e.dados || {})
+    if (!nome) continue
+    const custom = { ...PRODUTO_ACERVO, acervo_variante: e.variante, ...(e.dados || {}) }
+    if (nome === 'InitiateCheckout' && e.dados?.valor) { custom.value = Number(e.dados.valor); custom.currency = 'BRL' }
+    data.push({
+      event_name: nome,
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: e.id,
+      event_source_url: e.url,
+      action_source: 'website',
+      user_data: limpar({
+        client_ip_address: ip || undefined,
+        client_user_agent: ua || undefined,
+        fbp: e.fbp || undefined,
+        fbc: e.fbc || undefined,
+        external_id: e.visitante ? [hashear(e.visitante)] : undefined,
+      }),
+      custom_data: custom,
+    })
   }
-  if (!pixel) return { skipped: 'sem_pixel' }
-
-  const data = eventos.filter(e => PARA_META[e.tipo]).map(e => ({
-    event_name: PARA_META[e.tipo],
-    event_time: Math.floor(Date.now() / 1000),
-    event_id: e.id,
-    event_source_url: e.url,
-    action_source: 'website',
-    user_data: {
-      client_ip_address: ip || undefined,
-      client_user_agent: ua || undefined,
-      fbp: e.fbp || undefined,
-      fbc: e.fbc || undefined,
-      external_id: e.visitante ? [sha(e.visitante)] : undefined,
-    },
-    custom_data: { acervo_variante: e.variante, ...(e.dados || {}) },
-  }))
-  if (!data.length) return { skipped: 'nenhum_evento_meta' }
-
-  const body = { data }
-  if (process.env.META_TEST_CODE) body.test_event_code = process.env.META_TEST_CODE
-  const r = await fetch(`https://graph.facebook.com/v21.0/${pixel}/events?access_token=${encodeURIComponent(token)}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  })
-  if (!r.ok) {
-    console.error('meta capi', r.status, await r.text().catch(() => ''))
-    return { error: r.status }
-  }
-  return { sent: data.length }
+  return enviarEventosMeta(data, { supabase })
 }
 
 export default async function handler(req, res) {

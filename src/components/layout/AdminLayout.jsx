@@ -19,19 +19,27 @@ export default function AdminLayout() {
   const { profile, signOut } = useAuth()
   const { pathname } = useLocation()
   const [open, setOpen] = useState({}) // produtos abertos no menu (além do atual)
+  // Menu do celular: guarda em qual página foi aberto, assim fecha sozinho ao trocar de página
+  const [menuEm, setMenuEm] = useState(null)
+  const menu = menuEm === pathname
+  const setMenu = (abrir) => setMenuEm(abrir ? pathname : null)
 
   return (
     <div className="adm">
-      <aside className="adm-side">
+      <aside className={`adm-side ${menu ? 'is-open' : ''}`}>
         <div className="adm-side__brand">
           <span className="adm-side__logo">A</span>
           <div>
             <strong>AVVA Hub</strong>
             <span>Administração</span>
           </div>
+          <button type="button" className="adm-side__menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="adm-nav">
+            <span>{menu ? 'Fechar' : 'Menu'}</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{menu ? <><path d="M6 6l12 12"/><path d="M18 6L6 18"/></> : <><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></>}</svg>
+          </button>
         </div>
 
-        <nav className="adm-side__nav">
+        <nav className="adm-side__nav" id="adm-nav">
           <div className="adm-side__group">
             <span className="adm-side__group-label">Geral</span>
             <NavLink to="/admin" end className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>

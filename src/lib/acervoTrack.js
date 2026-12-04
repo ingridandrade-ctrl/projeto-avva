@@ -70,7 +70,21 @@ function enviar() {
   } catch { /* rastreio nunca pode quebrar a página */ }
 }
 
-const NOMES_PIXEL = { page_view: 'PageView', espiadinha_aberta: 'ViewContent', checkout_click: 'InitiateCheckout' }
+// Nome de cada evento na Meta. Eventos padrão vão com fbq('track'); os nossos, com fbq('trackCustom').
+// A seção "hero" não vai: é o próprio PageView. O mesmo mapa vive em lib/metaCapi.js (servidor).
+const SECOES_META = {
+  'o-que-encontra': 'ViewContent', 'como-funciona': 'SecaoComoFunciona', espiadinha: 'SecaoEspiadinha', preco: 'SecaoPreco',
+  'pra-quem': 'SecaoPraQuem', '30-dias': 'Secao30Dias', 'quem-faz': 'SecaoQuemFaz', faq: 'SecaoFAQ',
+}
+const PADRAO_META = new Set(['PageView', 'ViewContent', 'InitiateCheckout'])
+const PRODUTO = { content_name: 'Acervo de Anúncios', content_ids: ['acervo-anuncios'], content_type: 'product' }
+function nomeMeta(tipo, dados) {
+  if (tipo === 'page_view') return 'PageView'
+  if (tipo === 'secao_vista') return SECOES_META[dados.secao] || null
+  if (tipo === 'espiadinha_aberta') return 'EspiadinhaAberta'
+  if (tipo === 'checkout_click') return 'InitiateCheckout'
+  return null
+}
 
 export function rastrear(tipo, dados = {}, { variante = '', agora = false } = {}) {
   if (typeof window === 'undefined') return
@@ -85,8 +99,11 @@ export function rastrear(tipo, dados = {}, { variante = '', agora = false } = {}
     fbclid, fbp, fbc, dados,
   })
   // O mesmo id vai pro Pixel, pra API de Conversões deduplicar
-  if (NOMES_PIXEL[tipo] && typeof window.fbq === 'function') {
-    try { window.fbq('track', NOMES_PIXEL[tipo], { acervo_variante: variante, ...dados }, { eventID: id }) } catch { /* ignora */ }
+  const nome = nomeMeta(tipo, dados)
+  if (nome && typeof window.fbq === 'function') {
+    const custom = { ...PRODUTO, acervo_variante: variante, ...dados }
+    if (nome === 'InitiateCheckout' && dados.valor) { custom.value = Number(dados.valor); custom.currency = 'BRL' }
+    try { window.fbq(PADRAO_META.has(nome) ? 'track' : 'trackCustom', nome, custom, { eventID: id }) } catch { /* ignora */ }
   }
   clearTimeout(timer)
   if (agora) enviar()

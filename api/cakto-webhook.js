@@ -24,6 +24,7 @@
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { welcomeEmail, abandonEmail, pixEmail, refusedEmail } from '../lib/emails/acervo.js'
+import { PRODUTO_ACERVO, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
 
 const TOLERANCE_SECONDS = 5 * 60
 
@@ -141,6 +142,48 @@ async function registrarAbandono(data) {
     dados: { email: normalizeEmail(data?.customerEmail) || null, nome: data?.customerName || null, oferta: data?.offer?.name || null, checkout_url: data?.checkoutUrl || null, criado_em: data?.createdAt || null },
   })
   if (error) console.error('acervo_eventos abandono', error)
+}
+
+// Etapas do checkout que só a Cakto enxerga viram eventos da Meta pelo servidor,
+// com os dados que ela devolve (email, telefone, nome, fbp, fbc, sck):
+//   CheckoutCarregou  o checkout abriu de fato (qualquer sinal do pedido, inclusive abandono)
+//   AddPaymentInfo    a pessoa preencheu o pagamento (Pix gerado, cartão recusado ou aprovado)
+// O Purchase fica com o Pixel da própria Cakto. Cada etapa sai uma vez por pedido.
+async function rastrearCheckoutNaMeta(event, order) {
+  if (!order) return
+  // O order bump chega como pedido separado, com offer_type diferente de 'main'. Vira só o evento
+  // BumpAdicionado quando pago, com o nome e o id do produto que a Cakto mandar, pra montar público
+  // de quem levou e de quem não levou. Checkout e pagamento contam uma vez, no pedido principal.
+  if ((order.offer_type && order.offer_type !== 'main') || (order.id && isKitProduct(order))) {
+    if (event !== 'purchase_approved' || !order.id) return
+    if (await alreadyProcessed(`meta_bump:${order.id}`)) return
+    const produto = order.product || {}
+    await enviarEventosMeta([{
+      event_name: 'BumpAdicionado', event_id: `bump:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
+      event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+      custom_data: { content_name: produto.name || 'Order bump', content_ids: [String(produto.short_id || produto.id || 'bump')], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: order.utm_content || undefined },
+    }], { supabase })
+    return
+  }
+  const abandono = event === 'checkout_abandonment'
+  const chave = order.id ? String(order.id) : `${normalizeEmail(order.customerEmail)}:${order.offer?.id || ''}:${order.createdAt || today()}`
+  if (!chave || chave.startsWith(':')) return
+  if (await alreadyProcessed(`meta_cc:${chave}`)) return
+
+  const user_data = userDataDoPedido(order)
+  const custom = { ...PRODUTO_ACERVO, acervo_variante: order.utm_content || undefined, value: Number(order.amount) || undefined, currency: 'BRL' }
+  const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || undefined, user_data, custom_data: custom }
+  const data = [{ ...base, event_name: 'CheckoutCarregou', event_id: `cc:${chave}` }]
+  if (!abandono) data.push({ ...base, event_name: 'AddPaymentInfo', event_id: `api:${chave}` })
+  await enviarEventosMeta(data, { supabase })
+
+  // No nosso painel, a jornada da visitante ganha a etapa do checkout
+  await supabase.from('acervo_eventos').insert({
+    tipo: 'checkout_carregou', visitante: order.sck || null, variante: order.utm_content || null,
+    utm_source: order.utm_source || null, utm_medium: order.utm_medium || null, utm_campaign: order.utm_campaign || null,
+    utm_term: order.utm_term || null, utm_content: order.utm_content || null, fbp: order.fbp || null, fbc: order.fbc || null,
+    dados: { pedido: order.id || null, evento: event, abandono },
+  })
 }
 
 const normalizeEmail = (v) => String(v || '').toLowerCase().trim()
@@ -295,11 +338,13 @@ export default async function handler(req, res) {
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
         await registrarAbandono(order)
+        await rastrearCheckoutNaMeta(event, order)
         results.push(await handleAbandonment(order))
         continue
       }
       if (!order?.id) continue
       await registrarVenda(event, order)
+      if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) await rastrearCheckoutNaMeta(event, order)
       if (event === 'pix_gerado' || event === 'purchase_refused') {
         results.push(await handlePreSale(event, order))
         continue
