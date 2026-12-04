@@ -69,6 +69,7 @@ export default function AdminMetricas() {
             <Card n={r.visitantes} rotulo="Visitantes" sub={`${r.visitas} visitas`} />
             <Card n={r.chegaram_no_preco} rotulo="Chegaram no preço" sub={pct(r.chegaram_no_preco, r.visitantes) + ' dos visitantes'} />
             <Card n={r.clicaram_comprar} rotulo="Clicaram em comprar" sub={pct(r.clicaram_comprar, r.visitantes) + ' dos visitantes'} />
+            <Card n={r.abriram_checkout ?? 0} rotulo="Abriram o checkout" sub={r.clicaram_comprar ? pct(r.abriram_checkout || 0, r.clicaram_comprar) + ' dos cliques' : 'segundo a Cakto'} />
             <Card n={r.vendas} rotulo="Vendas aprovadas" sub={pct(r.vendas, r.visitantes) + ' de conversão'} destaque />
             <Card n={brl(r.receita)} rotulo="Receita" sub={r.vendas ? `${brl(r.receita / r.vendas)} por venda` : ''} />
             <Card n={r.pendentes} rotulo="Pix pendentes" sub={`${r.abandonos} abandonos de checkout`} />
@@ -79,7 +80,7 @@ export default function AdminMetricas() {
             <div className="adm-card__body adm-metricas__scroll">
               {m.porVersao.length === 0 ? <p className="adm-metricas__vazio">Sem eventos no período. Assim que a página receber visitas, o funil aparece aqui.</p> : (
                 <table className="adm-metricas__tabela">
-                  <thead><tr><th>Versão</th><th>Visitantes</th><th>Chegaram no preço</th><th>Clicaram em comprar</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
+                  <thead><tr><th>Versão</th><th>Visitantes</th><th>Chegaram no preço</th><th>Clicaram em comprar</th><th>Abriram o checkout</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
                   <tbody>
                     {m.porVersao.map(v => (
                       <tr key={v.variante}>
@@ -87,6 +88,7 @@ export default function AdminMetricas() {
                         <td data-rotulo="Visitantes">{v.visitantes}</td>
                         <td data-rotulo="Chegaram no preço">{v.chegaram_no_preco} <small>{pct(v.chegaram_no_preco, v.visitantes)}</small></td>
                         <td data-rotulo="Clicaram em comprar">{v.clicaram_comprar} <small>{pct(v.clicaram_comprar, v.visitantes)}</small></td>
+                        <td data-rotulo="Abriram o checkout">{v.abriram_checkout ?? 0} <small>{pct(v.abriram_checkout || 0, v.clicaram_comprar)}</small></td>
                         <td data-rotulo="Vendas">{v.vendas}</td>
                         <td data-rotulo="Conversão"><strong>{pct(v.vendas, v.visitantes)}</strong></td>
                         <td data-rotulo="Receita">{brl(v.receita)}</td>

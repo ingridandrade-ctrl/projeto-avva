@@ -54,11 +54,13 @@ async function metricas({ de, ate }) {
     const visitantes = new Set(ev.filter(e => e.tipo === 'page_view').map(e => e.visitante))
     const preco = new Set(ev.filter(e => e.tipo === 'secao_vista' && e.dados?.secao === 'preco').map(e => e.visitante))
     const cliques = new Set(ev.filter(e => e.tipo === 'checkout_click').map(e => e.visitante))
+    const checkout = ev.filter(e => e.tipo === 'checkout_carregou')
     return {
       visitas: ev.filter(e => e.tipo === 'page_view').length,
       visitantes: visitantes.size,
       chegaram_no_preco: preco.size,
       clicaram_comprar: cliques.size,
+      abriram_checkout: new Set(checkout.map(e => e.visitante || e.dados?.pedido)).size,
       vendas: vd.length,
       receita: soma(vd),
     }

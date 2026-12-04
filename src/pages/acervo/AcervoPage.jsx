@@ -270,11 +270,12 @@ function Cta({ children, variante = 'terracotta', largo = false, checkout = fals
     e.preventDefault()
     alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const { checkoutUrl, variante: versao } = useContext(OfertaContext)
+  const { checkoutUrl, variante: versao, preco } = useContext(OfertaContext)
   const texto = typeof children === 'string' ? children : ''
   function clicou(e) {
     if (checkout) {
-      rastrear('checkout_click', { botao: texto }, { variante: versao, agora: true })
+      const valor = Number(String(preco || '').replace(/[^\d,]/g, '').replace(',', '.')) || undefined
+      rastrear('checkout_click', { botao: texto, valor }, { variante: versao, agora: true })
       return
     }
     rastrear('cta_click', { botao: texto }, { variante: versao })
