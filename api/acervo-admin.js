@@ -45,12 +45,12 @@ async function metricas({ de, ate }) {
   ])
   if (e1 || e2) return { error: (e1 || e2).message }
 
-  // Venda = pedido pago da oferta principal. O Kit (order bump) chega como pedido
-  // separado: entra na receita e no "levaram o kit", não na conta de vendas.
+  // Venda = pedido pago da oferta principal. O order bump chega como pedido
+  // separado: entra na receita e no "levaram o bump", não na conta de vendas.
   const pagas = vendas.filter(v => v.status === 'paid')
-  const ehKit = (v) => v.tipo_oferta === 'order_bump' || /kit/i.test(v.produto || '')
-  const aprovadas = pagas.filter(v => !ehKit(v))
-  const kits = pagas.filter(ehKit)
+  const ehBump = (v) => Boolean(v.tipo_oferta) && v.tipo_oferta !== 'main'
+  const aprovadas = pagas.filter(v => !ehBump(v))
+  const kits = pagas.filter(ehBump)
   const soma = (lista) => lista.reduce((t, v) => t + (Number(v.valor) || 0), 0)
 
   function funil(filtro) {
@@ -67,7 +67,7 @@ async function metricas({ de, ate }) {
       clicaram_comprar: cliques.size,
       abriram_checkout: new Set(checkout.map(e => e.visitante || e.dados?.pedido)).size,
       vendas: vd.length,
-      com_kit: kits.filter(filtro.vd).length,
+      com_bump: kits.filter(filtro.vd).length,
       receita: soma(vd) + soma(kits.filter(filtro.vd)),
     }
   }
