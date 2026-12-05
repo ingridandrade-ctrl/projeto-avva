@@ -1,0 +1,8 @@
+main.lp.lp-priv { background: var(--lp-cream); color: var(--lp-ink); padding: 48px 0 80px; min-height: 100vh; }
+.lp-priv h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.15; margin: 0 0 8px; }
+.lp-priv h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+.lp-priv p, .lp-priv li { font-size: 1rem; line-height: 1.6; margin: 0 0 12px; }
+.lp-priv ul { padding-left: 20px; margin: 0 0 12px; }
+.lp-priv__data { color: var(--lp-ink-2, rgba(0, 0, 0, 0.6)); font-size: 0.92rem; }
+.lp-priv__volta { margin: 0 0 24px; }
+main.lp.lp-priv a { color: var(--lp-terra); text-decoration: underline; text-underline-offset: 3px; }

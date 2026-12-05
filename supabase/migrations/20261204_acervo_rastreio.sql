@@ -105,3 +105,6 @@ values
 on conflict (id) do nothing;
 
 insert into public.acervo_config (chave, valor, publico) values ('pixel_id', '', true) on conflict (chave) do nothing;
+
+-- IP da visita, pra completar os eventos do webhook (que chegam do servidor da Cakto, sem IP)
+alter table public.acervo_eventos add column if not exists ip text;

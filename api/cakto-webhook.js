@@ -24,7 +24,7 @@
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { welcomeEmail, abandonEmail, pixEmail, refusedEmail } from '../lib/emails/acervo.js'
-import { PRODUTO_ACERVO, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
+import { PRODUTO_ACERVO, URL_PAGINA, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
 
 const TOLERANCE_SECONDS = 5 * 60
 
@@ -155,6 +155,50 @@ async function registrarAbandono(data) {
   if (error) console.error('acervo_eventos abandono', error)
 }
 
+// Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config,
+// depois de desmarcar Purchase no Pixel da Cakto (senão conta duas vezes). Vai com o nome e o
+// id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
+// fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
+// então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
+async function completarFbDaVisitante(order) {
+  if (!order?.sck) return order
+  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent').eq('visitante', order.sck)
+    .order('created_at', { ascending: false }).limit(30)
+  const lista = data || []
+  return {
+    ...order,
+    fbp: order.fbp || lista.find(e => e.fbp)?.fbp || null,
+    fbc: order.fbc || lista.find(e => e.fbc)?.fbc || null,
+    _ip: lista.find(e => e.ip)?.ip || null,
+    _ua: lista.find(e => e.user_agent)?.user_agent || null,
+  }
+}
+
+async function purchasePeloServidor() {
+  const { data } = await supabase.from('acervo_config').select('valor').eq('chave', 'purchase_servidor').maybeSingle()
+  return String(data?.valor || '').toLowerCase() === 'sim'
+}
+
+async function enviarPurchase(event, order) {
+  if (event !== 'purchase_approved' || !order?.id) return
+  if (order.status && order.status !== 'paid') return
+  if (!(await purchasePeloServidor())) return
+  if (await alreadyProcessed(`meta_purchase:${order.id}`)) return
+  const produto = order.product || {}
+  const oferta = order.offer || {}
+  await enviarEventosMeta([{
+    event_name: 'Purchase', event_id: `purchase:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
+    event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
+    custom_data: {
+      content_name: produto.name || undefined,
+      content_ids: [produto.short_id || produto.id, oferta.short_id || oferta.id].filter(Boolean).map(String),
+      content_type: 'product',
+      value: Number(order.amount) || undefined, currency: 'BRL',
+      order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: order.utm_content || undefined,
+    },
+  }], { supabase })
+}
+
 // Etapas do checkout que só a Cakto enxerga viram eventos da Meta pelo servidor,
 // com os dados que ela devolve (email, telefone, nome, fbp, fbc, sck):
 //   CheckoutCarregou  o checkout abriu de fato (qualquer sinal do pedido, inclusive abandono)
@@ -171,7 +215,7 @@ async function rastrearCheckoutNaMeta(event, order) {
     const produto = order.product || {}
     await enviarEventosMeta([{
       event_name: 'BumpAdicionado', event_id: `bump:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
-      event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+      event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
       custom_data: { content_name: produto.name || 'Order bump', content_ids: [String(produto.short_id || produto.id || 'bump')], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: order.utm_content || undefined },
     }], { supabase })
     return
@@ -183,7 +227,7 @@ async function rastrearCheckoutNaMeta(event, order) {
 
   const user_data = userDataDoPedido(order)
   const custom = { ...PRODUTO_ACERVO, acervo_variante: order.utm_content || undefined, value: Number(order.amount) || undefined, currency: 'BRL' }
-  const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || undefined, user_data, custom_data: custom }
+  const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || URL_PAGINA, user_data, custom_data: custom }
   const data = [{ ...base, event_name: 'CheckoutCarregou', event_id: `cc:${chave}` }]
   if (!abandono) data.push({ ...base, event_name: 'AddPaymentInfo', event_id: `api:${chave}` })
   await enviarEventosMeta(data, { supabase })
@@ -356,7 +400,11 @@ export default async function handler(req, res) {
       }
       if (!order?.id) continue
       await registrarVenda(event, order)
-      if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) await rastrearCheckoutNaMeta(event, order)
+      if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) {
+        const pedido = await completarFbDaVisitante(order)
+        await rastrearCheckoutNaMeta(event, pedido)
+        if (event === 'purchase_approved') await enviarPurchase(event, pedido)
+      }
       if (event === 'pix_gerado' || event === 'purchase_refused') {
         results.push(await handlePreSale(event, order))
         continue

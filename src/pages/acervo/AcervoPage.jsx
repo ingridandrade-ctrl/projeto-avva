@@ -1079,6 +1079,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
           <Logo className="lp-logo--rodape" />
           <div className="lp-rodape">
             <span>© {new Date().getFullYear()} AVVA Hub</span>
+            <Link to="/privacidade">Privacidade</Link>
             <Link to="/login">Já sou aluna</Link>
           </div>
         </div>

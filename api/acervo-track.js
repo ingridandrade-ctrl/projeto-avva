@@ -10,7 +10,7 @@
 //
 // Quais eventos vão pra Meta e com que nome está em lib/metaCapi.js.
 import { createClient } from '@supabase/supabase-js'
-import { nomeMeta, PRODUTO_ACERVO, hashear, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
+import { nomeMeta, PRODUTO_ACERVO, hashear, cidadeMeta, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -35,13 +35,13 @@ function ipDoPedido(req) {
 }
 
 // Eventos da página que também vão pra Meta (nome e dados do produto vêm do lib/metaCapi.js)
-async function enviarParaMeta(eventos, { ip, ua }) {
+async function enviarParaMeta(eventos, { ip, ua, geo = {} }) {
   const data = []
   for (const e of eventos) {
     const nome = nomeMeta(e.tipo, e.dados || {})
     if (!nome) continue
     const custom = { ...PRODUTO_ACERVO, acervo_variante: e.variante, ...(e.dados || {}) }
-    if (nome === 'InitiateCheckout' && e.dados?.valor) { custom.value = Number(e.dados.valor); custom.currency = 'BRL' }
+    if (nome === 'ClicouComprar' && e.dados?.valor) { custom.value = Number(e.dados.valor); custom.currency = 'BRL' }
     data.push({
       event_name: nome,
       event_time: Math.floor(Date.now() / 1000),
@@ -54,6 +54,9 @@ async function enviarParaMeta(eventos, { ip, ua }) {
         fbp: e.fbp || undefined,
         fbc: e.fbc || undefined,
         external_id: e.visitante ? [hashear(e.visitante)] : undefined,
+        ct: geo.cidade ? hashear(cidadeMeta(geo.cidade)) : undefined,
+        st: geo.estado ? hashear(geo.estado) : undefined,
+        country: geo.pais ? hashear(geo.pais) : undefined,
       }),
       custom_data: custom,
     })
@@ -97,6 +100,7 @@ export default async function handler(req, res) {
       fbp: txt(e.fbp, 120),
       fbc: txt(e.fbc, 400),
       ...geo,
+      ip: txt(ip, 64),
       dispositivo: dispositivo(ua),
       user_agent: ua,
       dados: e.dados && typeof e.dados === 'object' ? e.dados : {},
@@ -109,7 +113,7 @@ export default async function handler(req, res) {
 
   let meta = null
   try {
-    meta = await enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua })
+    meta = await enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua, geo })
   } catch (err) {
     console.error('meta capi error', err)
   }

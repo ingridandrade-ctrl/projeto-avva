@@ -461,7 +461,7 @@
 
 .lp-fim { background: var(--lp-teal-ink); color: #fff; padding: 48px 0 32px; text-align: center; }
 .lp-fim__inner { display: grid; justify-items: center; gap: var(--s-4); }
-.lp-rodape { display: flex; justify-content: space-between; width: 100%; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+.lp-rodape { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; width: 100%; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
 .lp-rodape a { color: rgba(255, 255, 255, 0.85); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── 17. Barra fixa (celular) ── */
