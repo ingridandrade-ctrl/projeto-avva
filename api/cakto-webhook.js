@@ -163,12 +163,27 @@ async function registrarAbandono(data) {
 // Versão da página: a registrada na visita; senão, o utm_content só se for o número de uma versão (1, 2…)
 const varianteDe = (order) => order._variante || (/^\d{1,3}$/.test(String(order.utm_content || '')) ? order.utm_content : null) || undefined
 
+async function versaoPelaOferta(order) {
+  const ids = [order.offer?.short_id, order.offer?.id].filter(Boolean).map(String)
+  if (!ids.length) return null
+  const { data } = await supabase.from('acervo_versoes').select('id, checkout_url, status').order('id')
+  const bate = (data || []).filter(v => ids.some(id => String(v.checkout_url || '').includes(id)))
+  // Se mais de uma versão usa esse checkout, fica com a ativa; se ainda assim empatar, a primeira
+  return (bate.find(v => v.status === 'ativa') || bate[0])?.id || null
+}
+
 async function completarFbDaVisitante(order) {
-  if (!order?.sck) return order
-  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent, cidade, estado, pais, variante').eq('visitante', order.sck)
-    .order('created_at', { ascending: false }).limit(30)
-  const lista = data || []
+  if (!order?.id && !order?.sck) return order
+  let lista = []
+  if (order.sck) {
+    const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent, cidade, estado, pais, variante').eq('visitante', order.sck)
+      .order('created_at', { ascending: false }).limit(30)
+    lista = data || []
+  }
   const acha = (campo) => lista.find(e => e[campo])?.[campo] || null
+  // Versão da página: a da visita registrada, porque várias versões podem usar o mesmo checkout (teste de copy
+  // com o mesmo preço). Só sem visita (link direto pro checkout, ex.: ManyChat) a versão vem da oferta.
+  const variante = acha('variante') || await versaoPelaOferta(order)
   return {
     ...order,
     fbp: order.fbp || acha('fbp'),
@@ -176,7 +191,7 @@ async function completarFbDaVisitante(order) {
     _ip: acha('ip'),
     _ua: acha('user_agent'),
     // Versão da página que a pessoa viu. O utm_content do checkout pode ser o perfil (orgânico) ou o anúncio (Meta)
-    _variante: acha('variante'),
+    _variante: variante,
     // Cidade, estado e país da visita (pelo IP) quando a Cakto não manda endereço (Pix não pede)
     _geo: { cidade: acha('cidade'), estado: acha('estado'), pais: acha('pais') },
   }
