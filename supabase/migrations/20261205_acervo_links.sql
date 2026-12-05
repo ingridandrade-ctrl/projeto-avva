@@ -16,3 +16,5 @@ create table if not exists public.acervo_links (
   quem text not null default ''
 );
 alter table public.acervo_links enable row level security;
+-- Quem postou (orgânico) ou o anúncio (Meta) vai no utm_content
+alter table public.acervo_links add column if not exists utm_content text not null default '';

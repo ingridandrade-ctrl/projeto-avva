@@ -11,7 +11,7 @@ const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toIS
 const SECOES = { hero: 'Topo', 'o-que-encontra': 'O que você vai encontrar', 'como-funciona': 'Como funciona', espiadinha: 'Espiadinha', preco: 'Preço', 'pra-quem': 'Pra quem é', '30-dias': 'Daqui a 30 dias', 'quem-faz': 'Quem faz', faq: 'FAQ' }
 const STATUS = { paid: 'Paga', waiting_payment: 'Pix pendente', refused: 'Recusada', refunded: 'Reembolsada', chargedback: 'Chargeback', refund_requested: 'Pedido de reembolso', canceled: 'Cancelada' }
 
-const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Meio ou conjunto', anuncio: 'Criativo ou anúncio', posicionamento: 'Detalhe ou posicionamento' }
+const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Meio ou conjunto', anuncio: 'Anúncio ou perfil', posicionamento: 'Detalhe ou posicionamento' }
 
 const PERIODOS = [
   { label: 'Hoje', dias: 0 },

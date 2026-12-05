@@ -214,14 +214,15 @@ const PARAMS = {
   source: { nome: 'utm_source', titulo: 'De onde vem', cor: 'source' },
   medium: { nome: 'utm_medium', titulo: 'Por onde o link sai', cor: 'medium' },
   campaign: { nome: 'utm_campaign', titulo: 'Produto e etapa', cor: 'campaign' },
+  content: { nome: 'utm_content', titulo: 'Quem postou', cor: 'content' },
   term: { nome: 'utm_term', titulo: 'Detalhe', cor: 'term' },
 }
 const GRUPOS = [
   { id: 'organico', rotulo: 'Canais orgânicos', sub: 'sem mídia paga', canais: [
     { id: 'ig', rotulo: 'Instagram', source: 'ig-organico', dica: 'Link no sticker do story, na bio, no direct ou dentro do fluxo do ManyChat.',
-      mediums: ['stories', 'bio', 'direct', 'manychat', 'feed', 'reels'], terms: ['bastidores', 'depoimento', 'caixinha', 'palavra-acervo'] },
+      mediums: ['stories', 'bio', 'direct', 'manychat', 'feed', 'reels'], contents: ['ingrid', 'flora'], terms: ['bastidores', 'depoimento', 'caixinha', 'palavra-acervo'] },
     { id: 'fb', rotulo: 'Facebook', source: 'fb-organico', dica: 'Link em grupo, no feed da página ou no Messenger.',
-      mediums: ['grupo', 'feed', 'stories', 'messenger'], terms: ['grupo-alunas', 'post-fixado'] },
+      mediums: ['grupo', 'feed', 'stories', 'messenger'], contents: ['ingrid', 'flora'], terms: ['grupo-alunas', 'post-fixado'] },
     { id: 'wpp', rotulo: 'WhatsApp', source: 'whatsapp', dica: 'Link mandado à mão em grupo, lista de transmissão, status ou conversa. Sem UTM, a visita do WhatsApp aparece como "direto".',
       mediums: ['grupo', 'lista', 'status', 'conversa'], terms: ['grupo-alunas', 'lista-interessadas'] },
     { id: 'email', rotulo: 'E-mail', source: 'emailmkt', dica: 'Link dentro de e-mail. No detalhe, diga qual e-mail da sequência.',
@@ -284,7 +285,7 @@ const CHAVES_META = [
 function LinksUtm({ versoes, onSalvar }) {
   const [grupo, setGrupo] = useState('organico')
   const [canal, setCanal] = useState('ig')
-  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
+  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_content: 'ingrid', utm_term: '' })
   const [copiado, setCopiado] = useState('')
   const [nome, setNome] = useState('')
   const [salvo, setSalvo] = useState('')
@@ -295,7 +296,7 @@ function LinksUtm({ versoes, onSalvar }) {
   const base = `${SITE}${rota}`
   const valores = { ...f, utm_source: livre ? f.utm_source : c.source }
   const params = new URLSearchParams()
-  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
   const link = `${base}${params.toString() ? '?' + params.toString() : ''}`
   const linkMeta = `${base}?${UTM_META}`
 
@@ -307,7 +308,7 @@ function LinksUtm({ versoes, onSalvar }) {
   const trocarCanal = (id) => {
     const n = CANAIS.find(x => x.id === id)
     setCanal(id)
-    if (n && !n.fixo) setF(x => ({ ...x, utm_source: '', utm_medium: n.mediums[0] || '', utm_term: '' }))
+    if (n && !n.fixo) setF(x => ({ ...x, utm_source: '', utm_medium: n.mediums[0] || '', utm_content: n.contents?.[0] || '', utm_term: '' }))
   }
   const trocarGrupo = (id) => { setGrupo(id); trocarCanal(GRUPOS.find(x => x.id === id).canais[0].id) }
   const versao = (
@@ -399,8 +400,14 @@ function LinksUtm({ versoes, onSalvar }) {
             <span className="utm__num">3</span>
             <div><h3><Param p="campaign" />{PARAMS.campaign.titulo}</h3><Opcoes itens={CAMPANHAS} valor={f.utm_campaign} onChange={set('utm_campaign')} /></div>
           </div>
+          {c.contents && (
+            <div className="utm__passo">
+              <span className="utm__num">4</span>
+              <div><h3><Param p="content" />{PARAMS.content.titulo}</h3><p>De qual perfil o link saiu. É o mesmo lugar onde, no anúncio, vai o nome do anúncio.</p><Opcoes key={`c-${canal}`} itens={c.contents} valor={f.utm_content} onChange={set('utm_content')} /></div>
+            </div>
+          )}
           <div className="utm__passo">
-            <span className="utm__num">4</span>
+            <span className="utm__num">{c.contents ? 5 : 4}</span>
             <div><h3><Param p="term" />{PARAMS.term.titulo} <small>opcional</small></h3><p>Pra separar depois qual story, qual grupo, qual e-mail ou qual disparo trouxe mais gente.</p>
               <Opcoes key={`t-${canal}`} itens={c.terms} valor={f.utm_term} onChange={set('utm_term')} livre={c.terms.length ? 'ou escreva' : 'escrever'} />
               {f.utm_term && <button type="button" className="adm-link utm__limpar" onClick={() => set('utm_term')('')}>sem detalhe</button>}
@@ -409,7 +416,7 @@ function LinksUtm({ versoes, onSalvar }) {
           <div className="utm__resultado">
             <div className="utm__resultado-topo"><strong>Seu link</strong>{versao}</div>
             <div className="utm__caixa"><LinkColorido base={base} params={params} />{botaoCopiar(link, 'link')}</div>
-            <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. Cada cor é um parâmetro: <Param p="source" /> <Param p="medium" /> <Param p="campaign" /> <Param p="term" /></p>
+            <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. Cada cor é um parâmetro: <Param p="source" /> <Param p="medium" /> <Param p="campaign" />{c.contents && <> <Param p="content" /></>} <Param p="term" /></p>
             {formSalvar}
           </div>
         </div>
@@ -462,6 +469,7 @@ function LinksSalvos({ links, onApagar }) {
                       {l.utm_source && <span className="utm__valor utm__valor--source">{l.utm_source}</span>}
                       {l.utm_medium && <span className="utm__valor utm__valor--medium">{l.utm_medium}</span>}
                       {l.utm_campaign && <span className="utm__valor utm__valor--campaign">{l.utm_campaign}</span>}
+                      {l.utm_content && <span className="utm__valor utm__valor--content">{l.utm_content}</span>}
                       {l.utm_term && <span className="utm__valor utm__valor--term">{l.utm_term}</span>}
                       {l.canal === 'meta' && <small>a Meta preenche em cada clique</small>}
                     </td>
