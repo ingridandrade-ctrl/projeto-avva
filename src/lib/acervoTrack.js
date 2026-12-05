@@ -46,7 +46,16 @@ export function utmsAtuais() {
 
 // fbc segue o formato que a Meta espera quando o cookie ainda não existe
 export function fbIds() {
-  const fbp = cookie('_fbp')
+  // Se o Pixel ainda não gravou o _fbp (primeiro evento da visita), a página cria no formato
+  // da Meta (fb.1.milissegundos.número) e o Pixel passa a usar o mesmo cookie
+  let fbp = cookie('_fbp')
+  if (!fbp) {
+    fbp = `fb.1.${Date.now()}.${Math.floor(Math.random() * 1e10)}`
+    try {
+      const dominio = window.location.hostname.split('.').slice(-2).join('.')
+      document.cookie = `_fbp=${fbp}; max-age=${90 * 86400}; path=/; domain=.${dominio}; SameSite=Lax; Secure`
+    } catch { /* sem cookie: segue só com o valor em memória */ }
+  }
   let fbc = cookie('_fbc')
   const { fbclid } = utmsAtuais()
   if (!fbc && fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`
