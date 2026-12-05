@@ -196,33 +196,49 @@ export default function AdminVersoes() {
 }
 
 // Monta o link com UTM pra orgânico e mostra o modelo que a Meta preenche sozinha nos anúncios.
-// Convenção combinada com a equipe: source diz a rede e já marca que é orgânico (ig-organico, fb-organico),
-// medium diz por onde dentro da rede, campaign é produto e etapa (vendas-acervo, captura-mentoria),
-// term é o detalhe fino e opcional (qual story, qual grupo, qual e-mail). utm_content fica só pro anúncio,
-// que a Meta preenche sozinha. Cada campo tem sugestões clicáveis e aceita qualquer texto.
+// Convenção combinada com a equipe. Os quatro parâmetros, sempre na mesma ordem:
+//   utm_source   de onde vem: a rede, já marcando se é orgânico (ig-organico, fb-organico, whatsapp, emailmkt, whatsapp-api)
+//   utm_medium   por onde o link saiu dentro da rede (stories, bio, direct, grupo, lista, email, disparo…)
+//   utm_campaign produto e etapa (vendas-acervo, captura-acervo, vendas-mentoria, captura-mentoria)
+//   utm_term     detalhe fino, opcional (qual story, qual grupo, qual e-mail, qual disparo)
+// utm_content fica só pro anúncio da Meta, que preenche tudo sozinha.
 const CAMPANHAS = ['vendas-acervo', 'captura-acervo', 'vendas-mentoria', 'captura-mentoria']
-const ORIGENS = [
-  { id: 'ig', rotulo: 'Instagram orgânico', source: 'ig-organico', dica: 'Link no sticker do story, na bio, no direct ou dentro do fluxo do ManyChat.',
-    mediums: ['stories', 'bio', 'direct', 'manychat', 'feed', 'reels'], terms: ['bastidores', 'depoimento', 'caixinha', 'palavra-acervo'],
-    explica: 'Em utm_medium diga por onde o link saiu. Em utm_term, se quiser, qual story ou qual conversa, pra separar depois.' },
-  { id: 'fb', rotulo: 'Facebook orgânico', source: 'fb-organico', dica: 'Link em grupo, no feed da página ou no Messenger.',
-    mediums: ['grupo', 'feed', 'stories', 'messenger'], terms: ['grupo-alunas', 'post-fixado'],
-    explica: 'Em utm_medium diga por onde o link saiu. Em utm_term, se quiser, qual grupo ou qual post.' },
-  { id: 'wpp', rotulo: 'WhatsApp', source: 'whatsapp', dica: 'Link mandado em grupo, lista de transmissão, status ou conversa.',
-    mediums: ['grupo', 'lista', 'status', 'conversa'], terms: ['grupo-alunas', 'lista-interessadas'],
-    explica: 'O WhatsApp não avisa de onde a pessoa veio, então sem UTM a visita aparece como "direto". Em utm_term, se quiser, qual grupo ou qual lista.' },
-  { id: 'email', rotulo: 'E-mail', source: 'emailmkt', dica: 'Link dentro de e-mail.',
-    mediums: ['email'], terms: ['email01', 'email02', 'email03', 'ultimo-dia'],
-    explica: 'Em utm_term diga qual e-mail da sequência, pra ver qual trouxe mais gente.' },
-  { id: 'outro', rotulo: 'Outro', source: '', dica: 'Preencha os campos à mão.', mediums: ['descricao', 'comentario', 'bio', 'link'], terms: [],
-    exemplos: { source: 'youtube', medium: 'descricao', term: 'video-5-erros' }, explica: 'utm_source é o site ou app de onde vem. utm_medium é o lugar dentro dele.' },
+const PARAMS = {
+  source: { nome: 'utm_source', titulo: 'De onde vem', cor: 'source' },
+  medium: { nome: 'utm_medium', titulo: 'Por onde o link sai', cor: 'medium' },
+  campaign: { nome: 'utm_campaign', titulo: 'Produto e etapa', cor: 'campaign' },
+  term: { nome: 'utm_term', titulo: 'Detalhe', cor: 'term' },
+}
+const GRUPOS = [
+  { id: 'organico', rotulo: 'Canais orgânicos', sub: 'sem mídia paga', canais: [
+    { id: 'ig', rotulo: 'Instagram', source: 'ig-organico', dica: 'Link no sticker do story, na bio, no direct ou dentro do fluxo do ManyChat.',
+      mediums: ['stories', 'bio', 'direct', 'manychat', 'feed', 'reels'], terms: ['bastidores', 'depoimento', 'caixinha', 'palavra-acervo'] },
+    { id: 'fb', rotulo: 'Facebook', source: 'fb-organico', dica: 'Link em grupo, no feed da página ou no Messenger.',
+      mediums: ['grupo', 'feed', 'stories', 'messenger'], terms: ['grupo-alunas', 'post-fixado'] },
+    { id: 'wpp', rotulo: 'WhatsApp', source: 'whatsapp', dica: 'Link mandado à mão em grupo, lista de transmissão, status ou conversa. Sem UTM, a visita do WhatsApp aparece como "direto".',
+      mediums: ['grupo', 'lista', 'status', 'conversa'], terms: ['grupo-alunas', 'lista-interessadas'] },
+    { id: 'email', rotulo: 'E-mail', source: 'emailmkt', dica: 'Link dentro de e-mail. No detalhe, diga qual e-mail da sequência.',
+      mediums: ['email'], terms: ['email01', 'email02', 'email03', 'ultimo-dia'] },
+    { id: 'outro', rotulo: 'Outro', source: '', dica: 'Qualquer outro lugar orgânico: YouTube, TikTok, Pinterest, parceria.',
+      mediums: ['descricao', 'comentario', 'bio', 'link'], terms: [], exemplos: { source: 'youtube', term: 'video-5-erros' } },
+  ] },
+  { id: 'pago', rotulo: 'Canais pagos', sub: 'anúncio e disparo', canais: [
+    { id: 'meta', rotulo: 'Meta Ads', fixo: true },
+    { id: 'wppapi', rotulo: 'WhatsApp API', source: 'whatsapp-api', dica: 'Disparo pela API oficial do WhatsApp, pela ferramenta de automação. No detalhe, qual disparo foi.',
+      mediums: ['disparo', 'boas-vindas', 'recuperacao', 'lembrete'], terms: ['disparo-0512', 'lista-quente', 'carrinho-abandonado'] },
+    { id: 'outropago', rotulo: 'Outro pago', source: '', dica: 'Google, TikTok Ads, influenciadora paga. Escreva de onde vem.',
+      mediums: ['cpc', 'video', 'display', 'influencer'], terms: [], exemplos: { source: 'google', term: 'palavra-chave' } },
+  ] },
 ]
+const CANAIS = GRUPOS.flatMap(g => g.canais)
 
 // Deixa a etiqueta no formato que não dá erro: minúscula, sem acento, sem espaço (vira hífen), só letras, números, hífen e underline
 const limpaUtm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '')
 
-// Uma linha de opções: botões grandes pra escolher e um campo livre discreto ao lado.
-// O que está no campo é o que vale; clicar numa opção só preenche o campo.
+// Etiqueta com o nome do parâmetro, na cor dele (a mesma do link embaixo)
+const Param = ({ p }) => <span className={`utm__param utm__param--${PARAMS[p].cor}`}>{PARAMS[p].nome}</span>
+
+// Uma linha de opções: botões grandes pra escolher e um campo livre ao lado.
 function Opcoes({ itens, valor, onChange, livre = 'ou escreva' }) {
   const [editando, setEditando] = useState(false)
   const custom = valor && !itens.includes(valor)
@@ -249,25 +265,26 @@ function LinkColorido({ base, params }) {
   )
 }
 
-// Bloco fixo dos anúncios: não se monta nada, é copiar e colar no Gerenciador. A Meta troca cada chave sozinha.
+// Meta Ads: não se monta nada, é copiar e colar no Gerenciador. A Meta troca cada chave sozinha.
 const CHAVES_META = [
-  ['utm_source', '{{site_source_name}}', 'ig ou fb'],
-  ['utm_campaign', '{{campaign.name}}|{{campaign.id}}', 'campanha'],
-  ['utm_medium', '{{adset.name}}|{{adset.id}}', 'conjunto'],
-  ['utm_content', '{{ad.name}}|{{ad.id}}', 'anúncio'],
-  ['utm_term', '{{placement}}', 'posicionamento'],
+  ['source', '{{site_source_name}}', 'ig ou fb, de qual rede veio o clique'],
+  ['campaign', '{{campaign.name}}|{{campaign.id}}', 'nome e número da campanha'],
+  ['medium', '{{adset.name}}|{{adset.id}}', 'nome e número do conjunto'],
+  ['content', '{{ad.name}}|{{ad.id}}', 'nome e número do anúncio'],
+  ['term', '{{placement}}', 'posicionamento: Instagram_Stories, Instagram_Reels, Facebook_Feed…'],
 ]
 
-const ABAS = [...ORIGENS.map(o => ({ id: o.id, rotulo: o.rotulo.replace(' orgânico', ''), sub: o.rotulo.includes('orgânico') ? 'orgânico' : '' })), { id: 'meta', rotulo: 'Anúncio Meta', sub: 'fixo' }]
-
 function LinksUtm({ versoes }) {
-  const [aba, setAba] = useState('ig')
+  const [grupo, setGrupo] = useState('organico')
+  const [canal, setCanal] = useState('ig')
   const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
   const [copiado, setCopiado] = useState('')
-  const o = ORIGENS.find(x => x.id === aba) || ORIGENS[0]
+  const g = GRUPOS.find(x => x.id === grupo) || GRUPOS[0]
+  const c = CANAIS.find(x => x.id === canal) || CANAIS[0]
+  const livre = !c.fixo && !c.source
   const rota = versoes.find(v => v.id === f.versao)?.rota || '/acervo-de-anuncios'
   const base = `${SITE}${rota}`
-  const valores = { ...f, utm_source: aba === 'outro' ? f.utm_source : o.source }
+  const valores = { ...f, utm_source: livre ? f.utm_source : c.source }
   const params = new URLSearchParams()
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
   const link = `${base}${params.toString() ? '?' + params.toString() : ''}`
@@ -277,12 +294,13 @@ function LinksUtm({ versoes }) {
     try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
   }
   const set = (k) => (v) => setF(x => ({ ...x, [k]: v }))
-  // Trocar a aba já deixa o medium na primeira opção dela e limpa o detalhe
-  const trocar = (id) => {
-    const n = ORIGENS.find(x => x.id === id)
-    setAba(id)
-    if (n) setF(x => ({ ...x, utm_source: n.exemplos?.source || '', utm_medium: n.id === 'outro' ? (n.exemplos?.medium || '') : (n.mediums[0] || ''), utm_term: '' }))
+  // Trocar o canal já deixa o medium na primeira opção dele e limpa o detalhe
+  const trocarCanal = (id) => {
+    const n = CANAIS.find(x => x.id === id)
+    setCanal(id)
+    if (n && !n.fixo) setF(x => ({ ...x, utm_source: '', utm_medium: n.mediums[0] || '', utm_term: '' }))
   }
+  const trocarGrupo = (id) => { setGrupo(id); trocarCanal(GRUPOS.find(x => x.id === id).canais[0].id) }
   const versao = (
     <label className="utm__versao">Página
       <select className="adm-input" value={f.versao} onChange={e => set('versao')(e.target.value)}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select>
@@ -293,17 +311,22 @@ function LinksUtm({ versoes }) {
   return (
     <section className="adm-card adm-versoes__bloco utm">
       <div className="adm-card__header"><h2>Links com UTM</h2><span className="adm-versoes__nota">É assim que o painel sabe de onde cada visita e cada venda veio</span></div>
-      <div className="utm__abas" role="tablist">
-        {ABAS.map(a => <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={`utm__aba ${aba === a.id ? 'is-on' : ''}`} onClick={() => trocar(a.id)}>{a.rotulo}{a.sub && <small>{a.sub}</small>}</button>)}
+
+      <div className="utm__grupos" role="tablist">
+        {GRUPOS.map(x => <button key={x.id} type="button" role="tab" aria-selected={grupo === x.id} className={`utm__grupo ${grupo === x.id ? 'is-on' : ''}`} onClick={() => trocarGrupo(x.id)}>{x.rotulo}<small>{x.sub}</small></button>)}
+      </div>
+      <div className="utm__canais" role="tablist">
+        {g.canais.map(x => <button key={x.id} type="button" role="tab" aria-selected={canal === x.id} className={`utm__canal ${canal === x.id ? 'is-on' : ''}`} onClick={() => trocarCanal(x.id)}>{x.rotulo}</button>)}
       </div>
 
-      {aba === 'meta' ? (
+      {c.fixo ? (
         <div className="utm__painel">
+          <p className="utm__dica">Aqui não se monta nada. A Meta preenche os parâmetros sozinha em cada clique, com o nome e o número da campanha, do conjunto e do anúncio.</p>
           <div className="utm__passo">
             <span className="utm__num">1</span>
             <div>
               <h3>Copie este trecho</h3>
-              <p>É o mesmo pra todo anúncio, de qualquer campanha. Não precisa mudar nada.</p>
+              <p>É o mesmo pra todo anúncio, de qualquer campanha.</p>
               <div className="utm__caixa"><code className="utm__link utm__link--meta">{UTM_META}</code>{botaoCopiar(UTM_META, 'meta')}</div>
             </div>
           </div>
@@ -311,9 +334,9 @@ function LinksUtm({ versoes }) {
             <span className="utm__num">2</span>
             <div>
               <h3>Cole no Gerenciador de Anúncios</h3>
-              <p>Dentro do anúncio, em <strong>Destino › Parâmetros de URL</strong>. A Meta troca cada chave pelo nome e pelo número do que ela já tem:</p>
+              <p>Dentro do anúncio, em <strong>Destino › Parâmetros de URL</strong>. O que cada parâmetro vira:</p>
               <ul className="utm__chaves">
-                {CHAVES_META.map(([k, chave, vira]) => <li key={k}><span className={`utm__valor utm__valor--${k.replace('utm_', '')}`}>{k}</span><code>{chave}</code><em>{vira}</em></li>)}
+                {CHAVES_META.map(([k, chave, vira]) => <li key={k}><span className={`utm__param utm__param--${k}`}>utm_{k}</span><code>{chave}</code><em>{vira}</em></li>)}
               </ul>
             </div>
           </div>
@@ -329,33 +352,35 @@ function LinksUtm({ versoes }) {
         </div>
       ) : (
         <div className="utm__painel">
-          <p className="utm__dica">{o.dica} {o.explica}</p>
-          {aba === 'outro' && (
-            <div className="utm__passo">
-              <span className="utm__num">0</span>
-              <div><h3>De onde vem</h3><p>O site ou app de onde o link sai.</p>
-                <input className="adm-input utm__input" value={f.utm_source} onChange={e => set('utm_source')(limpaUtm(e.target.value))} placeholder={`ex.: ${o.exemplos.source}`} /></div>
-            </div>
-          )}
+          <p className="utm__dica">{c.dica}</p>
           <div className="utm__passo">
             <span className="utm__num">1</span>
-            <div><h3>Por onde o link vai sair</h3><Opcoes key={`m-${aba}`} itens={o.mediums} valor={f.utm_medium} onChange={set('utm_medium')} /></div>
+            <div>
+              <h3><Param p="source" />{PARAMS.source.titulo}</h3>
+              {livre
+                ? <input className="adm-input utm__input" value={f.utm_source} onChange={e => set('utm_source')(limpaUtm(e.target.value))} placeholder={`ex.: ${c.exemplos?.source || ''}`} />
+                : <div className="utm__opcoes"><span className="utm__opcao is-on is-fixo">{c.source}</span><span className="utm__fixo-nota">preenchido pelo canal</span></div>}
+            </div>
           </div>
           <div className="utm__passo">
             <span className="utm__num">2</span>
-            <div><h3>Produto e etapa</h3><Opcoes itens={CAMPANHAS} valor={f.utm_campaign} onChange={set('utm_campaign')} /></div>
+            <div><h3><Param p="medium" />{PARAMS.medium.titulo}</h3><Opcoes key={`m-${canal}`} itens={c.mediums} valor={f.utm_medium} onChange={set('utm_medium')} /></div>
           </div>
           <div className="utm__passo">
             <span className="utm__num">3</span>
-            <div><h3>Detalhe <small>opcional</small></h3><p>Pra separar depois qual story, qual grupo ou qual e-mail trouxe mais gente.</p>
-              <Opcoes key={`t-${aba}`} itens={o.terms} valor={f.utm_term} onChange={set('utm_term')} livre={o.terms.length ? 'ou escreva' : 'escrever'} />
+            <div><h3><Param p="campaign" />{PARAMS.campaign.titulo}</h3><Opcoes itens={CAMPANHAS} valor={f.utm_campaign} onChange={set('utm_campaign')} /></div>
+          </div>
+          <div className="utm__passo">
+            <span className="utm__num">4</span>
+            <div><h3><Param p="term" />{PARAMS.term.titulo} <small>opcional</small></h3><p>Pra separar depois qual story, qual grupo, qual e-mail ou qual disparo trouxe mais gente.</p>
+              <Opcoes key={`t-${canal}`} itens={c.terms} valor={f.utm_term} onChange={set('utm_term')} livre={c.terms.length ? 'ou escreva' : 'escrever'} />
               {f.utm_term && <button type="button" className="adm-link utm__limpar" onClick={() => set('utm_term')('')}>sem detalhe</button>}
             </div>
           </div>
           <div className="utm__resultado">
             <div className="utm__resultado-topo"><strong>Seu link</strong>{versao}</div>
             <div className="utm__caixa"><LinkColorido base={base} params={params} />{botaoCopiar(link, 'link')}</div>
-            <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. O painel lê <span className="utm__valor utm__valor--source">de onde</span>, <span className="utm__valor utm__valor--medium">por onde</span>, <span className="utm__valor utm__valor--campaign">produto e etapa</span>{f.utm_term && <> e <span className="utm__valor utm__valor--term">detalhe</span></>}.</p>
+            <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. Cada cor é um parâmetro: <Param p="source" /> <Param p="medium" /> <Param p="campaign" /> <Param p="term" /></p>
           </div>
         </div>
       )}

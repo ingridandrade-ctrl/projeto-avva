@@ -90,8 +90,10 @@ async function metricas({ de, ate }) {
       if (src === 'ig-organico' || src === 'instagram' || src === 'ig') return 'Instagram orgânico'
       if (src === 'fb-organico' || src === 'facebook' || src === 'fb') return 'Facebook orgânico'
       if (src === 'manychat') return 'Instagram orgânico'
+      if (src === 'whatsapp-api') return 'WhatsApp API'
       if (src === 'whatsapp' || src === 'wpp') return 'WhatsApp'
       if (src === 'emailmkt' || src === 'email' || src === 'e-mail' || src === 'newsletter') return 'E-mail'
+      if (['cpc', 'ppc', 'paid', 'display', 'video', 'influencer'].includes(limpo(o.utm_medium).toLowerCase())) return `Anúncio: ${src}`
       return `Link com UTM: ${src}`
     }
     const ref = String(o.referrer || '').toLowerCase()
