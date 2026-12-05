@@ -24,12 +24,18 @@ export default function AdminVersoes() {
   const [pixelFb, setPixelFb] = useState(null)
   const [mudancas, setMudancas] = useState([])
   const [novaMudanca, setNovaMudanca] = useState({ versao: '', o_que_mudou: '', por_que: '' })
+  const [links, setLinks] = useState([])
 
+  async function loadLinks() {
+    const l = await acervoAdmin(session, 'links.list')
+    if (!l.error) setLinks(l.links || [])
+  }
   async function load() {
     const [v, c, m] = await Promise.all([
       acervoAdmin(session, 'versoes.list'),
       acervoAdmin(session, 'config.get'),
       acervoAdmin(session, 'mudancas.list'),
+      loadLinks(),
     ])
     if (v.error) setErro(v.error)
     else setVersoes(v.versoes || [])
@@ -146,7 +152,8 @@ export default function AdminVersoes() {
         </div>
       )}
 
-      <LinksUtm versoes={versoes || []} />
+      <LinksUtm versoes={versoes || []} onSalvar={async (link) => { const out = await acervoAdmin(session, 'links.add', { link }); if (!out.error) loadLinks(); return out }} />
+      <LinksSalvos links={links} onApagar={async (id) => { await acervoAdmin(session, 'links.remove', { id }); loadLinks() }} />
 
       <section className="adm-card adm-versoes__bloco">
         <div className="adm-card__header"><h2>Pixel da Meta e Clarity</h2></div>
@@ -274,11 +281,13 @@ const CHAVES_META = [
   ['term', '{{placement}}', 'posicionamento: Instagram_Stories, Instagram_Reels, Facebook_Feed…'],
 ]
 
-function LinksUtm({ versoes }) {
+function LinksUtm({ versoes, onSalvar }) {
   const [grupo, setGrupo] = useState('organico')
   const [canal, setCanal] = useState('ig')
   const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
   const [copiado, setCopiado] = useState('')
+  const [nome, setNome] = useState('')
+  const [salvo, setSalvo] = useState('')
   const g = GRUPOS.find(x => x.id === grupo) || GRUPOS[0]
   const c = CANAIS.find(x => x.id === canal) || CANAIS[0]
   const livre = !c.fixo && !c.source
@@ -307,6 +316,25 @@ function LinksUtm({ versoes }) {
     </label>
   )
   const botaoCopiar = (texto, qual) => <button type="button" className="adm-btn adm-btn--primary utm__copiar" onClick={() => copiar(texto, qual)}>{copiado === qual ? 'Copiado ✓' : 'Copiar'}</button>
+  // Guarda o link na lista, com nome, canal e versão, pra equipe achar depois e ver o que ele trouxe
+  async function salvar(e) {
+    e.preventDefault()
+    const n = nome.trim()
+    if (!n) { setSalvo('Dê um nome pro link, tipo "Story bastidores 05/12".'); return }
+    const dados = c.fixo
+      ? { nome: n, grupo: g.id, canal: c.id, versao: f.versao, rota, link: linkMeta, utm_source: '{{site_source_name}}' }
+      : { nome: n, grupo: g.id, canal: c.id, versao: f.versao, rota, link, ...Object.fromEntries(params.entries()) }
+    const out = await onSalvar?.(dados)
+    if (out?.error) { setSalvo(out.error); return }
+    setNome(''); setSalvo('Salvo na lista.'); setTimeout(() => setSalvo(''), 2500)
+  }
+  const formSalvar = (
+    <form className="utm__salvar" onSubmit={salvar}>
+      <input className="adm-input" value={nome} onChange={e => setNome(e.target.value)} placeholder={c.fixo ? 'Nome, ex.: Meta Ads · campanha fria' : 'Nome do link, ex.: Story bastidores 05/12'} />
+      <button type="submit" className="adm-btn adm-btn--secondary">Salvar na lista</button>
+      {salvo && <span className="utm__salvo">{salvo}</span>}
+    </form>
+  )
 
   return (
     <section className="adm-card adm-versoes__bloco utm">
@@ -347,6 +375,7 @@ function LinksUtm({ versoes }) {
               <p>Se preferir não usar o campo de parâmetros, escolha a página e cole o link completo.</p>
               {versao}
               <div className="utm__caixa"><code className="utm__link utm__link--meta">{linkMeta}</code>{botaoCopiar(linkMeta, 'linkmeta')}</div>
+              {formSalvar}
             </div>
           </div>
         </div>
@@ -381,9 +410,77 @@ function LinksUtm({ versoes }) {
             <div className="utm__resultado-topo"><strong>Seu link</strong>{versao}</div>
             <div className="utm__caixa"><LinkColorido base={base} params={params} />{botaoCopiar(link, 'link')}</div>
             <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. Cada cor é um parâmetro: <Param p="source" /> <Param p="medium" /> <Param p="campaign" /> <Param p="term" /></p>
+            {formSalvar}
           </div>
         </div>
       )}
+    </section>
+  )
+}
+
+
+const NOME_CANAL = Object.fromEntries(CANAIS.map(c => [c.id, c.rotulo]))
+const NOME_GRUPO = { organico: 'Orgânico', pago: 'Pago' }
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const dataCurta = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+
+// Lista de todos os links salvos, com filtro por grupo e canal e o que cada um trouxe
+function LinksSalvos({ links, onApagar }) {
+  const [filtro, setFiltro] = useState('todos')
+  const [busca, setBusca] = useState('')
+  const [copiado, setCopiado] = useState(null)
+  const canaisUsados = [...new Set(links.map(l => l.canal))]
+  const visiveis = links.filter(l => (filtro === 'todos' || l.grupo === filtro || l.canal === filtro) && (!busca || l.nome.toLowerCase().includes(busca.toLowerCase())))
+  async function copiar(l) { try { await navigator.clipboard.writeText(l.link); setCopiado(l.id); setTimeout(() => setCopiado(null), 1500) } catch { /* sem clipboard */ } }
+  const tot = visiveis.reduce((a, l) => ({ visitas: a.visitas + l.visitas, vendas: a.vendas + l.vendas, receita: a.receita + l.receita }), { visitas: 0, vendas: 0, receita: 0 })
+  return (
+    <section className="adm-card adm-versoes__bloco utm-lista">
+      <div className="adm-card__header"><h2>Links salvos</h2><span className="adm-versoes__nota">{links.length} {links.length === 1 ? 'link' : 'links'} · o que cada um trouxe até agora</span></div>
+      <div className="adm-card__body">
+        {links.length === 0 ? (
+          <p className="adm-versoes__nota">Nenhum link salvo ainda. Monte um link acima, dê um nome e clique em "Salvar na lista".</p>
+        ) : (
+          <>
+            <div className="utm-lista__filtros">
+              <div className="utm__opcoes">
+                {[['todos', 'Todos'], ['organico', 'Orgânicos'], ['pago', 'Pagos'], ...canaisUsados.map(c => [c, NOME_CANAL[c] || c])].map(([id, rotulo]) =>
+                  <button key={id} type="button" className={`utm__opcao ${filtro === id ? 'is-on' : ''}`} onClick={() => setFiltro(id)}>{rotulo}</button>)}
+              </div>
+              <input className="adm-input utm-lista__busca" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar pelo nome" />
+            </div>
+            <table className="utm-lista__tabela">
+              <thead><tr><th>Link</th><th>Parâmetros</th><th>Visitas</th><th>Vendas</th><th>Receita</th><th></th></tr></thead>
+              <tbody>
+                {visiveis.map(l => (
+                  <tr key={l.id}>
+                    <td className="is-cheio">
+                      <strong>{l.nome}</strong>
+                      <small>{NOME_GRUPO[l.grupo] || l.grupo} · {NOME_CANAL[l.canal] || l.canal}{l.versao ? ` · versão ${l.versao}` : ''} · {dataCurta(l.created_at)}{l.quem ? ` · ${l.quem.split('@')[0]}` : ''}</small>
+                      <code className="utm-lista__link">{l.link}</code>
+                    </td>
+                    <td className="is-cheio utm-lista__params">
+                      {l.utm_source && <span className="utm__valor utm__valor--source">{l.utm_source}</span>}
+                      {l.utm_medium && <span className="utm__valor utm__valor--medium">{l.utm_medium}</span>}
+                      {l.utm_campaign && <span className="utm__valor utm__valor--campaign">{l.utm_campaign}</span>}
+                      {l.utm_term && <span className="utm__valor utm__valor--term">{l.utm_term}</span>}
+                      {l.canal === 'meta' && <small>a Meta preenche em cada clique</small>}
+                    </td>
+                    <td data-rotulo="Visitas">{l.visitas}{l.visitantes ? <small>{l.visitantes} pessoas</small> : null}</td>
+                    <td data-rotulo="Vendas">{l.vendas}</td>
+                    <td data-rotulo="Receita">{brl(l.receita)}</td>
+                    <td className="utm-lista__acoes">
+                      <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(l)}>{copiado === l.id ? 'Copiado ✓' : 'Copiar'}</button>
+                      <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => { if (window.confirm(`Apagar "${l.nome}" da lista? As visitas e vendas continuam no painel.`)) onApagar(l.id) }}>Apagar</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              {visiveis.length > 1 && <tfoot><tr><td className="is-cheio" colSpan={2}><strong>Total dos {visiveis.length} links</strong></td><td data-rotulo="Visitas">{tot.visitas}</td><td data-rotulo="Vendas">{tot.vendas}</td><td data-rotulo="Receita">{brl(tot.receita)}</td><td /></tr></tfoot>}
+            </table>
+            {visiveis.length === 0 && <p className="adm-versoes__nota">Nenhum link com esse filtro.</p>}
+          </>
+        )}
+      </div>
     </section>
   )
 }

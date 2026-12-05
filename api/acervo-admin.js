@@ -6,6 +6,7 @@
 //   config.get                        pixel_id, clarity_id e afins
 //   config.save    { chave, valor }   grava uma configuração
 //   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }
+//   links.list / links.add { link } / links.remove { id }  (links com UTM salvos, com visitas e vendas de cada um)
 //   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
 import { createClient } from '@supabase/supabase-js'
 
@@ -175,6 +176,27 @@ async function metricas({ de, ate }) {
   }
 }
 
+// Lista os links salvos com o que cada um trouxe: visitas e visitantes (page_view com as mesmas UTMs)
+// e vendas pagas da oferta principal com as mesmas UTMs. Sem limite de data: o link vale desde que foi criado.
+async function listarLinks() {
+  const { data: links, error } = await supabase.from('acervo_links').select('*').order('created_at', { ascending: false })
+  if (error) return { error: error.message }
+  if (!links?.length) return { links: [] }
+  const [{ data: ev }, { data: vd }] = await Promise.all([
+    supabase.from('acervo_eventos').select('visitante, utm_source, utm_medium, utm_campaign, utm_term').eq('tipo', 'page_view').not('utm_source', 'is', null).neq('utm_source', ''),
+    supabase.from('acervo_vendas').select('valor, status, tipo_oferta, utm_source, utm_medium, utm_campaign, utm_term').eq('status', 'paid'),
+  ])
+  const chave = (o) => ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'].map(k => String(o[k] || '').trim().toLowerCase()).join('|')
+  const stats = {}
+  for (const e of ev || []) { const k = chave(e); stats[k] = stats[k] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }; stats[k].visitas++; stats[k].visitantes.add(e.visitante) }
+  for (const v of vd || []) {
+    const k = chave(v); stats[k] = stats[k] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+    if (!v.tipo_oferta || v.tipo_oferta === 'main') stats[k].vendas++
+    stats[k].receita += Number(v.valor) || 0
+  }
+  return { links: links.map(l => { const s = stats[chave(l)]; return { ...l, visitas: s?.visitas || 0, visitantes: s?.visitantes.size || 0, vendas: s?.vendas || 0, receita: s?.receita || 0 } }) }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
@@ -214,6 +236,25 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true })
     }
     if (action === 'metricas') return res.status(200).json(await metricas(body))
+    if (action === 'links.list') return res.status(200).json(await listarLinks())
+    if (action === 'links.add') {
+      const l = body.link || {}
+      const nome = String(l.nome || '').trim()
+      if (!nome) return res.status(400).json({ error: 'Dê um nome pro link.' })
+      if (!String(l.link || '').startsWith('http')) return res.status(400).json({ error: 'Link inválido.' })
+      const { error } = await supabase.from('acervo_links').insert({
+        nome, grupo: String(l.grupo || 'organico'), canal: String(l.canal || ''), versao: l.versao || null, rota: String(l.rota || '/acervo-de-anuncios'),
+        utm_source: String(l.utm_source || ''), utm_medium: String(l.utm_medium || ''), utm_campaign: String(l.utm_campaign || ''), utm_term: String(l.utm_term || ''),
+        link: String(l.link), quem: admin.email || '',
+      })
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'links.remove') {
+      const { error } = await supabase.from('acervo_links').delete().eq('id', Number(body.id))
+      if (error) return res.status(500).json({ error: error.message })
+      return res.status(200).json({ ok: true })
+    }
     return res.status(400).json({ error: 'Ação desconhecida.' })
   } catch (err) {
     console.error('acervo-admin', err)
