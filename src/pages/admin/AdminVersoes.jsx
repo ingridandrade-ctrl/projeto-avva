@@ -292,8 +292,12 @@ function LinksUtm({ versoes, onSalvar }) {
   const g = GRUPOS.find(x => x.id === grupo) || GRUPOS[0]
   const c = CANAIS.find(x => x.id === canal) || CANAIS[0]
   const livre = !c.fixo && !c.source
-  const rota = versoes.find(v => v.id === f.versao)?.rota || '/acervo-de-anuncios'
-  const base = `${SITE}${rota}`
+  const [destino, setDestino] = useState('pagina')
+  const versaoAtual = versoes.find(v => v.id === f.versao)
+  const rota = versaoAtual?.rota || '/acervo-de-anuncios'
+  // Link direto pro checkout só quando a ferramenta não deixa passar pela página (ex.: ManyChat).
+  // A Cakto devolve as UTMs na venda, mas a visita não é registrada e a Meta não vê a página.
+  const base = destino === 'checkout' && versaoAtual?.checkout_url ? versaoAtual.checkout_url : `${SITE}${rota}`
   const valores = { ...f, utm_source: livre ? f.utm_source : c.source }
   const params = new URLSearchParams()
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
@@ -314,6 +318,14 @@ function LinksUtm({ versoes, onSalvar }) {
   const versao = (
     <label className="utm__versao">Página
       <select className="adm-input" value={f.versao} onChange={e => set('versao')(e.target.value)}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select>
+    </label>
+  )
+  const seletorDestino = (
+    <label className="utm__versao">Leva pra
+      <select className="adm-input" value={destino} onChange={e => setDestino(e.target.value)}>
+        <option value="pagina">Página de vendas</option>
+        <option value="checkout">Checkout direto</option>
+      </select>
     </label>
   )
   const botaoCopiar = (texto, qual) => <button type="button" className="adm-btn adm-btn--primary utm__copiar" onClick={() => copiar(texto, qual)}>{copiado === qual ? 'Copiado ✓' : 'Copiar'}</button>
@@ -414,8 +426,9 @@ function LinksUtm({ versoes, onSalvar }) {
             </div>
           </div>
           <div className="utm__resultado">
-            <div className="utm__resultado-topo"><strong>Seu link</strong>{versao}</div>
+            <div className="utm__resultado-topo"><strong>Seu link</strong><span className="utm__destinos">{versao}{seletorDestino}</span></div>
             <div className="utm__caixa"><LinkColorido base={base} params={params} />{botaoCopiar(link, 'link')}</div>
+            {destino === 'checkout' && <p className="utm__aviso">Checkout direto: a venda chega com as UTMs, mas a visita não é registrada e a Meta não recebe os eventos da página. Use só onde a ferramenta não deixa passar pela página, como o ManyChat.</p>}
             <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. Cada cor é um parâmetro: <Param p="source" /> <Param p="medium" /> <Param p="campaign" />{c.contents && <> <Param p="content" /></>} <Param p="term" /></p>
             {formSalvar}
           </div>

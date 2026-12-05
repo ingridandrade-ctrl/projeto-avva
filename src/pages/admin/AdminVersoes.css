@@ -88,6 +88,8 @@
 .utm__resultado { margin-top: 4px; padding: 16px; border-radius: var(--a-r-lg); background: var(--a-bg); border: 1px solid var(--a-line-soft); display: grid; gap: 10px; }
 .utm__resultado-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .utm__resultado-topo strong { font-size: 0.95rem; }
+.utm__destinos { display: flex; gap: 12px; flex-wrap: wrap; }
+.utm__aviso { margin: 0; font-size: 0.82rem; color: var(--a-accent); line-height: 1.5; }
 .utm__versao { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; color: var(--a-ink-3); }
 .utm__versao .adm-input { width: auto; padding: 6px 10px; font-size: 0.85rem; }
 .utm__caixa { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--a-r); background: var(--a-surface); border: 1px solid var(--a-line); }
