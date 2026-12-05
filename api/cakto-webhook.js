@@ -24,7 +24,7 @@
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { welcomeEmail, abandonEmail, pixEmail, refusedEmail } from '../lib/emails/acervo.js'
-import { PRODUTO_ACERVO, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
+import { PRODUTO_ACERVO, URL_PAGINA, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
 
 const TOLERANCE_SECONDS = 5 * 60
 
@@ -188,11 +188,11 @@ async function enviarPurchase(event, order) {
   const oferta = order.offer || {}
   await enviarEventosMeta([{
     event_name: 'Purchase', event_id: `purchase:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
-    event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+    event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
     custom_data: {
       content_name: produto.name || undefined,
       content_ids: [produto.short_id || produto.id, oferta.short_id || oferta.id].filter(Boolean).map(String),
-      content_type: 'product', num_items: 1,
+      content_type: 'product',
       value: Number(order.amount) || undefined, currency: 'BRL',
       order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: order.utm_content || undefined,
     },
@@ -215,7 +215,7 @@ async function rastrearCheckoutNaMeta(event, order) {
     const produto = order.product || {}
     await enviarEventosMeta([{
       event_name: 'BumpAdicionado', event_id: `bump:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
-      event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+      event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
       custom_data: { content_name: produto.name || 'Order bump', content_ids: [String(produto.short_id || produto.id || 'bump')], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: order.utm_content || undefined },
     }], { supabase })
     return
@@ -227,7 +227,7 @@ async function rastrearCheckoutNaMeta(event, order) {
 
   const user_data = userDataDoPedido(order)
   const custom = { ...PRODUTO_ACERVO, acervo_variante: order.utm_content || undefined, value: Number(order.amount) || undefined, currency: 'BRL' }
-  const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || undefined, user_data, custom_data: custom }
+  const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || URL_PAGINA, user_data, custom_data: custom }
   const data = [{ ...base, event_name: 'CheckoutCarregou', event_id: `cc:${chave}` }]
   if (!abandono) data.push({ ...base, event_name: 'AddPaymentInfo', event_id: `api:${chave}` })
   await enviarEventosMeta(data, { supabase })

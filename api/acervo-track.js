@@ -10,7 +10,7 @@
 //
 // Quais eventos vão pra Meta e com que nome está em lib/metaCapi.js.
 import { createClient } from '@supabase/supabase-js'
-import { nomeMeta, PRODUTO_ACERVO, hashear, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
+import { nomeMeta, PRODUTO_ACERVO, hashear, cidadeMeta, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -54,7 +54,7 @@ async function enviarParaMeta(eventos, { ip, ua, geo = {} }) {
         fbp: e.fbp || undefined,
         fbc: e.fbc || undefined,
         external_id: e.visitante ? [hashear(e.visitante)] : undefined,
-        ct: geo.cidade ? hashear(geo.cidade.replace(/\s+/g, '')) : undefined,
+        ct: geo.cidade ? hashear(cidadeMeta(geo.cidade)) : undefined,
         st: geo.estado ? hashear(geo.estado) : undefined,
         country: geo.pais ? hashear(geo.pais) : undefined,
       }),
