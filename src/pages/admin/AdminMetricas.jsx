@@ -11,7 +11,7 @@ const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toIS
 const SECOES = { hero: 'Topo', 'o-que-encontra': 'O que você vai encontrar', 'como-funciona': 'Como funciona', espiadinha: 'Espiadinha', preco: 'Preço', 'pra-quem': 'Pra quem é', '30-dias': 'Daqui a 30 dias', 'quem-faz': 'Quem faz', faq: 'FAQ' }
 const STATUS = { paid: 'Paga', waiting_payment: 'Pix pendente', refused: 'Recusada', refunded: 'Reembolsada', chargedback: 'Chargeback', refund_requested: 'Pedido de reembolso', canceled: 'Cancelada' }
 
-const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Conjunto', anuncio: 'Anúncio', posicionamento: 'Posicionamento' }
+const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Meio ou conjunto', anuncio: 'Criativo ou anúncio', posicionamento: 'Posicionamento' }
 
 const PERIODOS = [
   { label: 'Hoje', dias: 0 },
@@ -167,7 +167,7 @@ export default function AdminMetricas() {
                   </table>
                 )
               })()}
-              <p className="adm-metricas__dica">Canal separa anúncio da Meta, orgânico e links com UTM própria. Campanha, conjunto, anúncio e posicionamento vêm dos parâmetros de URL do anúncio (modelo em Versões). Conversão = vendas sobre visitantes.</p>
+              <p className="adm-metricas__dica">Canal: anúncio da Meta, orgânico ou link com UTM própria. Meio ou conjunto: no orgânico é onde o link saiu (stories, bio, direct); no anúncio é o conjunto. Criativo ou anúncio: a peça. Posicionamento só a Meta preenche. Conversão = vendas sobre visitantes.</p>
             </div>
           </section>
 
