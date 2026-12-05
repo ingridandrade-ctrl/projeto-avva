@@ -38,6 +38,7 @@ const FormIngrid = lazy(() => import('./pages/FormIngrid'))
 const Confirmacao = lazy(() => import('./pages/Confirmacao'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const AcervoPage = lazy(() => import('./pages/acervo/AcervoPage'))
+const Privacidade = lazy(() => import('./pages/acervo/Privacidade'))
 const HubPage = lazy(() => import('./pages/hub/HubPage'))
 
 function PageLoader() {
@@ -85,6 +86,7 @@ export default function App() {
             <Route path="/acervo" element={<Navigate to="/acervo-de-anuncios" replace />} />
             {/* Endereço digitado com acento também chega na página */}
             <Route path="/acervo-de-anúncios" element={<Navigate to="/acervo-de-anuncios" replace />} />
+            <Route path="/privacidade" element={<Privacidade />} />
 
             {/* ── Área de membros — alunas ── */}
             <Route path="/login" element={<LoginPage />} />
