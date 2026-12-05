@@ -195,40 +195,52 @@ export default function AdminVersoes() {
   )
 }
 
-// Monta o link com UTM pra bio, Stories, ManyChat e anúncios, no padrão oficial da Cakto
-// Origens prontas: cada uma preenche utm_source e utm_medium e mostra só os campos que fazem
-// sentido. O painel usa utm_source/utm_medium pra separar o canal; utm_campaign e utm_content
-// são a etiqueta que você escolhe (ex.: "lancamento-dez" e "story-3").
+// Monta o link com UTM pra orgânico e mostra o modelo que a Meta preenche sozinha nos anúncios.
+// Convenção combinada com a equipe: source diz a rede e já marca que é orgânico (ig-organico, fb-organico),
+// medium diz por onde dentro da rede, campaign é produto e etapa (vendas-acervo, captura-mentoria),
+// term é o detalhe fino e opcional (qual story, qual grupo, qual e-mail). utm_content fica só pro anúncio,
+// que a Meta preenche sozinha. Cada campo tem sugestões clicáveis e aceita qualquer texto.
+const CAMPANHAS = ['vendas-acervo', 'captura-acervo', 'vendas-mentoria', 'captura-mentoria']
 const ORIGENS = [
-  { id: 'wpp', rotulo: 'WhatsApp', source: 'whatsapp', medium: 'mensagem', dica: 'Link mandado em conversa, grupo ou lista de transmissão.', campos: ['campaign', 'content'],
-    exemplos: { campaign: 'acervo-dez', content: 'lista-transmissao' }, explica: 'Campanha é a oferta ou o momento. Criativo é qual mensagem ou lista mandou o link.' },
-  { id: 'stories', rotulo: 'Insta Stories', source: 'instagram', medium: 'stories', dica: 'Link do sticker ou do arrasta pra cima.', campos: ['campaign', 'content'],
-    exemplos: { campaign: 'acervo-dez', content: 'story-bastidores' }, explica: 'Criativo é qual story: um nome curto que você reconheça depois, tipo story-bastidores ou story-depoimento.' },
-  { id: 'bio', rotulo: 'Insta link na bio', source: 'instagram', medium: 'bio', dica: 'Link fixo do perfil. Troque a campanha quando mudar a oferta.', campos: ['campaign'],
-    exemplos: { campaign: 'acervo' }, explica: 'Só a campanha. Não precisa de criativo, porque o link da bio é um só.' },
-  { id: 'direct', rotulo: 'Insta Direct', source: 'instagram', medium: 'direct', dica: 'Link mandado na DM, à mão.', campos: ['campaign', 'content'],
-    exemplos: { campaign: 'acervo-dez', content: 'resposta-caixinha' }, explica: 'Criativo é o motivo da conversa: resposta-caixinha, pediu-no-comentario, indicacao.' },
-  { id: 'manychat', rotulo: 'ManyChat', source: 'manychat', medium: 'automacao', dica: 'Link dentro do fluxo.', campos: ['campaign', 'content'],
-    exemplos: { campaign: 'acervo-dez', content: 'palavra-acervo' }, explica: 'Criativo é o fluxo ou a palavra-chave que dispara, tipo palavra-acervo ou fluxo-boas-vindas.' },
-  { id: 'email', rotulo: 'E-mail', source: 'email', medium: 'newsletter', dica: 'Link em e-mail.', campos: ['campaign', 'content'],
-    exemplos: { campaign: 'acervo-dez', content: 'email-2-prova' }, explica: 'Criativo é qual e-mail da sequência: email-1-abertura, email-2-prova, email-3-ultimo-dia.' },
-  { id: 'outro', rotulo: 'Outro', source: '', medium: '', dica: 'Preencha os campos à mão.', campos: ['source', 'medium', 'campaign', 'content', 'term'],
-    exemplos: { source: 'youtube', medium: 'descricao', campaign: 'acervo-dez', content: 'video-5-erros' }, explica: 'Origem é o site ou app de onde vem. Meio é o lugar dentro dele.' },
-  { id: 'meta', rotulo: 'Anúncio Meta', source: '', medium: '', dica: 'A Meta preenche tudo sozinha. Não monte à mão.', campos: [], exemplos: {}, explica: '' },
+  { id: 'ig', rotulo: 'Instagram orgânico', source: 'ig-organico', dica: 'Link no sticker do story, na bio, no direct ou dentro do fluxo do ManyChat.',
+    mediums: ['stories', 'bio', 'direct', 'manychat', 'feed', 'reels'], terms: ['bastidores', 'depoimento', 'caixinha', 'palavra-acervo'],
+    explica: 'Em utm_medium diga por onde o link saiu. Em utm_term, se quiser, qual story ou qual conversa, pra separar depois.' },
+  { id: 'fb', rotulo: 'Facebook orgânico', source: 'fb-organico', dica: 'Link em grupo, no feed da página ou no Messenger.',
+    mediums: ['grupo', 'feed', 'stories', 'messenger'], terms: ['grupo-alunas', 'post-fixado'],
+    explica: 'Em utm_medium diga por onde o link saiu. Em utm_term, se quiser, qual grupo ou qual post.' },
+  { id: 'wpp', rotulo: 'WhatsApp', source: 'whatsapp', dica: 'Link mandado em grupo, lista de transmissão, status ou conversa.',
+    mediums: ['grupo', 'lista', 'status', 'conversa'], terms: ['grupo-alunas', 'lista-interessadas'],
+    explica: 'O WhatsApp não avisa de onde a pessoa veio, então sem UTM a visita aparece como "direto". Em utm_term, se quiser, qual grupo ou qual lista.' },
+  { id: 'email', rotulo: 'E-mail', source: 'emailmkt', dica: 'Link dentro de e-mail.',
+    mediums: ['email'], terms: ['email01', 'email02', 'email03', 'ultimo-dia'],
+    explica: 'Em utm_term diga qual e-mail da sequência, pra ver qual trouxe mais gente.' },
+  { id: 'outro', rotulo: 'Outro', source: '', dica: 'Preencha os campos à mão.', mediums: ['descricao', 'comentario', 'bio', 'link'], terms: [],
+    exemplos: { source: 'youtube', medium: 'descricao', term: 'video-5-erros' }, explica: 'utm_source é o site ou app de onde vem. utm_medium é o lugar dentro dele.' },
+  { id: 'meta', rotulo: 'Anúncio Meta', source: '', dica: 'A Meta preenche tudo sozinha. Não monte à mão.', mediums: [], terms: [], explica: '' },
 ]
 
 // Deixa a etiqueta no formato que não dá erro: minúscula, sem acento, sem espaço (vira hífen), só letras, números, hífen e underline
-const limpaUtm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '')
+const limpaUtm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '')
+
+// Botões de sugestão embaixo de um campo. Clicou, preencheu; o campo continua aceitando qualquer texto.
+function Sugestoes({ itens, atual, onPick }) {
+  if (!itens?.length) return null
+  return (
+    <div className="adm-versoes__sug">
+      {itens.map(v => <button key={v} type="button" className={atual === v ? 'ativo' : ''} onClick={() => onPick(v)}>{v}</button>)}
+    </div>
+  )
+}
 
 function MontadorUtm({ versoes }) {
-  const [origem, setOrigem] = useState('wpp')
-  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: '', utm_campaign: 'acervo', utm_content: '', utm_term: '' })
+  const [origem, setOrigem] = useState('ig')
+  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
   const [copiado, setCopiado] = useState('')
   const o = ORIGENS.find(x => x.id === origem) || ORIGENS[0]
   const rota = versoes.find(v => v.id === f.versao)?.rota || '/acervo-de-anuncios'
-  const valores = { ...f, utm_source: o.id === 'outro' ? f.utm_source : o.source, utm_medium: o.id === 'outro' ? f.utm_medium : o.medium }
+  const valores = { ...f, utm_source: o.id === 'outro' ? f.utm_source : o.source }
   const params = new URLSearchParams()
-  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
   const link = `${SITE}${rota}${params.toString() ? '?' + params.toString() : ''}`
   const linkMeta = `${SITE}${rota}?${UTM_META}`
 
@@ -236,17 +248,22 @@ function MontadorUtm({ versoes }) {
     try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
   }
   const set = (k) => (e) => setF(x => ({ ...x, [k]: k === 'versao' ? e.target.value : limpaUtm(e.target.value) }))
-  const mostra = (c) => o.campos.includes(c)
-  const usarExemplo = () => setF(x => ({ ...x, utm_source: o.exemplos.source || x.utm_source, utm_medium: o.exemplos.medium || x.utm_medium, utm_campaign: o.exemplos.campaign || x.utm_campaign, utm_content: o.exemplos.content || '', utm_term: '' }))
+  const pick = (k) => (v) => setF(x => ({ ...x, [k]: v }))
+  // Trocar a origem já deixa o medium na primeira sugestão dela e limpa o detalhe
+  const trocarOrigem = (id) => {
+    const n = ORIGENS.find(x => x.id === id)
+    setOrigem(id)
+    setF(x => ({ ...x, utm_source: n?.exemplos?.source || '', utm_medium: n?.id === 'outro' ? (n.exemplos?.medium || '') : (n?.mediums?.[0] || ''), utm_term: '' }))
+  }
 
   return (
     <section className="adm-card adm-versoes__bloco">
       <div className="adm-card__header"><h2>Montar link com UTM</h2><span className="adm-versoes__nota">Escolha de onde o link vai sair</span></div>
       <div className="adm-card__body">
         <div className="adm-versoes__origens">
-          {ORIGENS.map(x => <button key={x.id} type="button" className={`adm-btn adm-btn--sm ${origem === x.id ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => setOrigem(x.id)}>{x.rotulo}</button>)}
+          {ORIGENS.map(x => <button key={x.id} type="button" className={`adm-btn adm-btn--sm ${origem === x.id ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => trocarOrigem(x.id)}>{x.rotulo}</button>)}
         </div>
-        <p className="adm-versoes__nota">{o.dica} {o.explica}{o.id !== 'meta' && <> Tudo vira minúscula, sem acento e sem espaço sozinho. <button type="button" className="adm-link" onClick={usarExemplo}>Preencher com um exemplo</button></>}</p>
+        <p className="adm-versoes__nota">{o.dica} {o.explica}{o.id !== 'meta' && ' Clique numa sugestão ou escreva o que quiser: tudo vira minúscula, sem acento e sem espaço sozinho.'}</p>
 
         {o.id === 'meta' ? (
           <>
@@ -268,11 +285,10 @@ function MontadorUtm({ versoes }) {
           <>
             <div className="adm-versoes__utm">
               <label>Versão<select className="adm-input" value={f.versao} onChange={set('versao')}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
-              {mostra('source') && <label>utm_source <small>de onde vem</small><input className="adm-input" value={f.utm_source} onChange={set('utm_source')} placeholder={`ex.: ${o.exemplos.source || 'youtube'}`} /></label>}
-              {mostra('medium') && <label>utm_medium <small>por onde</small><input className="adm-input" value={f.utm_medium} onChange={set('utm_medium')} placeholder={`ex.: ${o.exemplos.medium || 'descricao'}`} /></label>}
-              {mostra('campaign') && <label>Campanha <small>qual oferta ou momento</small><input className="adm-input" value={f.utm_campaign} onChange={set('utm_campaign')} placeholder={`ex.: ${o.exemplos.campaign || 'acervo'}`} /></label>}
-              {mostra('content') && <label>Criativo <small>qual peça ou mensagem</small><input className="adm-input" value={f.utm_content} onChange={set('utm_content')} placeholder={`ex.: ${o.exemplos.content || 'story-3'}`} /></label>}
-              {mostra('term') && <label>utm_term <small>opcional</small><input className="adm-input" value={f.utm_term} onChange={set('utm_term')} placeholder="opcional" /></label>}
+              {o.id === 'outro' && <label>utm_source <small>de onde vem</small><input className="adm-input" value={f.utm_source} onChange={set('utm_source')} placeholder={`ex.: ${o.exemplos.source}`} /></label>}
+              <label>utm_medium <small>por onde o link saiu</small><input className="adm-input" value={f.utm_medium} onChange={set('utm_medium')} placeholder={`ex.: ${o.mediums[0] || ''}`} /><Sugestoes itens={o.mediums} atual={f.utm_medium} onPick={pick('utm_medium')} /></label>
+              <label>utm_campaign <small>produto e etapa</small><input className="adm-input" value={f.utm_campaign} onChange={set('utm_campaign')} placeholder="ex.: vendas-acervo" /><Sugestoes itens={CAMPANHAS} atual={f.utm_campaign} onPick={pick('utm_campaign')} /></label>
+              <label>utm_term <small>detalhe, opcional</small><input className="adm-input" value={f.utm_term} onChange={set('utm_term')} placeholder={o.terms[0] ? `ex.: ${o.terms[0]}` : (o.exemplos?.term ? `ex.: ${o.exemplos.term}` : 'opcional')} /><Sugestoes itens={o.terms} atual={f.utm_term} onPick={pick('utm_term')} /></label>
             </div>
             <div className="adm-versoes__link">
               <code>{link}</code>

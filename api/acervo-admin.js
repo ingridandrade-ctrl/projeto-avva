@@ -87,10 +87,11 @@ async function metricas({ de, ate }) {
     const src = limpo(o.utm_source).toLowerCase()
     if (o.fbclid || o.fbc || (FONTES_META.has(src) && String(o.utm_campaign || '').includes('|'))) return 'Anúncio Meta'
     if (src) {
-      if (src === 'instagram' || src === 'ig') return 'Instagram orgânico'
-      if (src === 'facebook' || src === 'fb') return 'Facebook orgânico'
+      if (src === 'ig-organico' || src === 'instagram' || src === 'ig') return 'Instagram orgânico'
+      if (src === 'fb-organico' || src === 'facebook' || src === 'fb') return 'Facebook orgânico'
+      if (src === 'manychat') return 'Instagram orgânico'
       if (src === 'whatsapp' || src === 'wpp') return 'WhatsApp'
-      if (src === 'email' || src === 'e-mail' || src === 'newsletter') return 'E-mail'
+      if (src === 'emailmkt' || src === 'email' || src === 'e-mail' || src === 'newsletter') return 'E-mail'
       return `Link com UTM: ${src}`
     }
     const ref = String(o.referrer || '').toLowerCase()
@@ -105,7 +106,7 @@ async function metricas({ de, ate }) {
   }
   const DIMENSOES = {
     canal: canalDe,
-    origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_campaign), limpo(o.utm_content)].filter(Boolean).join(' · '),
+    origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_medium), limpo(o.utm_campaign)].filter(Boolean).join(' · '),
     campanha: (o) => limpo(o.utm_campaign) || '(sem campanha)',
     conjunto: (o) => limpo(o.utm_medium) || '(sem conjunto)',
     anuncio: (o) => limpo(o.utm_content) || '(sem anúncio)',
