@@ -41,7 +41,7 @@ async function enviarParaMeta(eventos, { ip, ua }) {
     const nome = nomeMeta(e.tipo, e.dados || {})
     if (!nome) continue
     const custom = { ...PRODUTO_ACERVO, acervo_variante: e.variante, ...(e.dados || {}) }
-    if (nome === 'InitiateCheckout' && e.dados?.valor) { custom.value = Number(e.dados.valor); custom.currency = 'BRL' }
+    if (nome === 'ClicouComprar' && e.dados?.valor) { custom.value = Number(e.dados.valor); custom.currency = 'BRL' }
     data.push({
       event_name: nome,
       event_time: Math.floor(Date.now() / 1000),
