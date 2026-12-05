@@ -155,6 +155,34 @@ async function registrarAbandono(data) {
   if (error) console.error('acervo_eventos abandono', error)
 }
 
+// Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config,
+// depois de desmarcar Purchase no Pixel da Cakto (senão conta duas vezes). Vai com o nome e o
+// id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
+async function purchasePeloServidor() {
+  const { data } = await supabase.from('acervo_config').select('valor').eq('chave', 'purchase_servidor').maybeSingle()
+  return String(data?.valor || '').toLowerCase() === 'sim'
+}
+
+async function enviarPurchase(event, order) {
+  if (event !== 'purchase_approved' || !order?.id) return
+  if (order.status && order.status !== 'paid') return
+  if (!(await purchasePeloServidor())) return
+  if (await alreadyProcessed(`meta_purchase:${order.id}`)) return
+  const produto = order.product || {}
+  const oferta = order.offer || {}
+  await enviarEventosMeta([{
+    event_name: 'Purchase', event_id: `purchase:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
+    event_source_url: order.checkoutUrl || undefined, user_data: userDataDoPedido(order),
+    custom_data: {
+      content_name: produto.name || undefined,
+      content_ids: [produto.short_id || produto.id, oferta.short_id || oferta.id].filter(Boolean).map(String),
+      content_type: 'product', num_items: 1,
+      value: Number(order.amount) || undefined, currency: 'BRL',
+      order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: order.utm_content || undefined,
+    },
+  }], { supabase })
+}
+
 // Etapas do checkout que só a Cakto enxerga viram eventos da Meta pelo servidor,
 // com os dados que ela devolve (email, telefone, nome, fbp, fbc, sck):
 //   CheckoutCarregou  o checkout abriu de fato (qualquer sinal do pedido, inclusive abandono)
@@ -357,6 +385,7 @@ export default async function handler(req, res) {
       if (!order?.id) continue
       await registrarVenda(event, order)
       if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) await rastrearCheckoutNaMeta(event, order)
+      if (event === 'purchase_approved') await enviarPurchase(event, order)
       if (event === 'pix_gerado' || event === 'purchase_refused') {
         results.push(await handlePreSale(event, order))
         continue
