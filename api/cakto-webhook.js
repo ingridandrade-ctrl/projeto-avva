@@ -161,12 +161,17 @@ async function registrarAbandono(data) {
 // fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
 // então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
 async function completarFbDaVisitante(order) {
-  if (!order || (order.fbp && order.fbc) || !order.sck) return order
-  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc').eq('visitante', order.sck)
-    .or('fbp.not.is.null,fbc.not.is.null').order('created_at', { ascending: false }).limit(20)
-  const fbp = order.fbp || (data || []).find(e => e.fbp)?.fbp || null
-  const fbc = order.fbc || (data || []).find(e => e.fbc)?.fbc || null
-  return { ...order, fbp, fbc }
+  if (!order?.sck) return order
+  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent').eq('visitante', order.sck)
+    .order('created_at', { ascending: false }).limit(30)
+  const lista = data || []
+  return {
+    ...order,
+    fbp: order.fbp || lista.find(e => e.fbp)?.fbp || null,
+    fbc: order.fbc || lista.find(e => e.fbc)?.fbc || null,
+    _ip: lista.find(e => e.ip)?.ip || null,
+    _ua: lista.find(e => e.user_agent)?.user_agent || null,
+  }
 }
 
 async function purchasePeloServidor() {

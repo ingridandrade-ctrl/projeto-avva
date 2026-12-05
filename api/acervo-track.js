@@ -35,7 +35,7 @@ function ipDoPedido(req) {
 }
 
 // Eventos da página que também vão pra Meta (nome e dados do produto vêm do lib/metaCapi.js)
-async function enviarParaMeta(eventos, { ip, ua }) {
+async function enviarParaMeta(eventos, { ip, ua, geo = {} }) {
   const data = []
   for (const e of eventos) {
     const nome = nomeMeta(e.tipo, e.dados || {})
@@ -54,6 +54,9 @@ async function enviarParaMeta(eventos, { ip, ua }) {
         fbp: e.fbp || undefined,
         fbc: e.fbc || undefined,
         external_id: e.visitante ? [hashear(e.visitante)] : undefined,
+        ct: geo.cidade ? hashear(geo.cidade.replace(/\s+/g, '')) : undefined,
+        st: geo.estado ? hashear(geo.estado) : undefined,
+        country: geo.pais ? hashear(geo.pais) : undefined,
       }),
       custom_data: custom,
     })
@@ -97,6 +100,7 @@ export default async function handler(req, res) {
       fbp: txt(e.fbp, 120),
       fbc: txt(e.fbc, 400),
       ...geo,
+      ip: txt(ip, 64),
       dispositivo: dispositivo(ua),
       user_agent: ua,
       dados: e.dados && typeof e.dados === 'object' ? e.dados : {},
@@ -109,7 +113,7 @@ export default async function handler(req, res) {
 
   let meta = null
   try {
-    meta = await enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua })
+    meta = await enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua, geo })
   } catch (err) {
     console.error('meta capi error', err)
   }
