@@ -158,6 +158,17 @@ async function registrarAbandono(data) {
 // Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config,
 // depois de desmarcar Purchase no Pixel da Cakto (senão conta duas vezes). Vai com o nome e o
 // id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
+// fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
+// então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
+async function completarFbDaVisitante(order) {
+  if (!order || (order.fbp && order.fbc) || !order.sck) return order
+  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc').eq('visitante', order.sck)
+    .or('fbp.not.is.null,fbc.not.is.null').order('created_at', { ascending: false }).limit(20)
+  const fbp = order.fbp || (data || []).find(e => e.fbp)?.fbp || null
+  const fbc = order.fbc || (data || []).find(e => e.fbc)?.fbc || null
+  return { ...order, fbp, fbc }
+}
+
 async function purchasePeloServidor() {
   const { data } = await supabase.from('acervo_config').select('valor').eq('chave', 'purchase_servidor').maybeSingle()
   return String(data?.valor || '').toLowerCase() === 'sim'
@@ -384,8 +395,11 @@ export default async function handler(req, res) {
       }
       if (!order?.id) continue
       await registrarVenda(event, order)
-      if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) await rastrearCheckoutNaMeta(event, order)
-      if (event === 'purchase_approved') await enviarPurchase(event, order)
+      if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) {
+        const pedido = await completarFbDaVisitante(order)
+        await rastrearCheckoutNaMeta(event, pedido)
+        if (event === 'purchase_approved') await enviarPurchase(event, pedido)
+      }
       if (event === 'pix_gerado' || event === 'purchase_refused') {
         results.push(await handlePreSale(event, order))
         continue
