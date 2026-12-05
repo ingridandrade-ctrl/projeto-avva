@@ -179,8 +179,9 @@ async function completarFbDaVisitante(order) {
     lista = data || []
   }
   const acha = (campo) => lista.find(e => e[campo])?.[campo] || null
-  // Sem visita (link direto pro checkout, ex.: ManyChat), a versão vem da oferta: cada versão tem o próprio checkout
-  const variante = acha('variante') || await versaoPelaOferta(order)
+  // Versão da página: pela oferta, porque cada versão tem o próprio checkout e é o que a pessoa comprou de fato.
+  // A visita registrada é o que ela viu por último e só entra se a oferta não bater com nenhuma versão.
+  const variante = await versaoPelaOferta(order) || acha('variante')
   return {
     ...order,
     fbp: order.fbp || acha('fbp'),
