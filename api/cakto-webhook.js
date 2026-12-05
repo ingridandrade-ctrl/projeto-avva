@@ -162,15 +162,18 @@ async function registrarAbandono(data) {
 // então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
 async function completarFbDaVisitante(order) {
   if (!order?.sck) return order
-  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent').eq('visitante', order.sck)
+  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent, cidade, estado, pais').eq('visitante', order.sck)
     .order('created_at', { ascending: false }).limit(30)
   const lista = data || []
+  const acha = (campo) => lista.find(e => e[campo])?.[campo] || null
   return {
     ...order,
-    fbp: order.fbp || lista.find(e => e.fbp)?.fbp || null,
-    fbc: order.fbc || lista.find(e => e.fbc)?.fbc || null,
-    _ip: lista.find(e => e.ip)?.ip || null,
-    _ua: lista.find(e => e.user_agent)?.user_agent || null,
+    fbp: order.fbp || acha('fbp'),
+    fbc: order.fbc || acha('fbc'),
+    _ip: acha('ip'),
+    _ua: acha('user_agent'),
+    // Cidade, estado e país da visita (pelo IP) quando a Cakto não manda endereço (Pix não pede)
+    _geo: { cidade: acha('cidade'), estado: acha('estado'), pais: acha('pais') },
   }
 }
 
