@@ -1,4 +1,7 @@
-.adm-metricas__periodos { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-metricas__periodos { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.adm-metricas__datas { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--a-ink-3); }
+.adm-metricas__datas .adm-input { height: 32px; padding: 0 8px; font-size: 0.85rem; width: auto; }
+.adm-metricas__dims { display: flex; gap: 4px; flex-wrap: wrap; }
 .adm-metricas__erro { padding: 16px 20px; color: var(--a-danger); margin-bottom: 20px; }
 .adm-metricas__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 22px; transition: opacity 0.2s; }
 .adm-metricas__cards.is-busy { opacity: 0.6; }

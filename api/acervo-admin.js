@@ -77,17 +77,30 @@ async function metricas({ de, ate }) {
   const variantes = [...new Set([...eventos.map(e => e.variante), ...aprovadas.map(v => v.variante)].filter(Boolean))].sort()
   const porVersao = variantes.map(v => ({ variante: v, ...funil({ ev: e => e.variante === v, vd: s => s.variante === v }) }))
 
-  const chaveOrigem = (o) => [o.utm_source || '(sem origem)', o.utm_campaign || '', o.utm_content && o.utm_content.length > 2 ? o.utm_content : ''].join(' · ').replace(/( · )+$/, '')
-  const origens = {}
-  for (const e of eventos.filter(e => e.tipo === 'page_view')) {
-    const k = chaveOrigem(e); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
-    origens[k].visitas++
+  // Visitas e vendas agrupadas por cada dimensão da UTM. Com o modelo da Cakto no anúncio,
+  // campanha = utm_campaign, conjunto = utm_medium, anúncio = utm_content, posicionamento = utm_term.
+  const limpo = (v) => (v && String(v).length > 1 ? String(v) : '')
+  const DIMENSOES = {
+    origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_campaign), limpo(o.utm_content)].filter(Boolean).join(' · '),
+    campanha: (o) => limpo(o.utm_campaign) || '(sem campanha)',
+    conjunto: (o) => limpo(o.utm_medium) || '(sem conjunto)',
+    anuncio: (o) => limpo(o.utm_content) || '(sem anúncio)',
+    posicionamento: (o) => limpo(o.utm_term) || '(sem posicionamento)',
   }
-  for (const v of aprovadas) {
-    const k = chaveOrigem(v); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
-    origens[k].vendas++; origens[k].receita += Number(v.valor) || 0
+  const agrupar = (chave) => {
+    const g = {}
+    for (const e of eventos.filter(e => e.tipo === 'page_view')) {
+      const k = chave(e); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+      g[k].visitas++; g[k].visitantes.add(e.visitante)
+    }
+    for (const v of aprovadas) {
+      const k = chave(v); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+      g[k].vendas++; g[k].receita += Number(v.valor) || 0
+    }
+    return Object.values(g).map(x => ({ ...x, visitantes: x.visitantes.size })).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 60)
   }
-  const porOrigem = Object.values(origens).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 40)
+  const porOrigem = agrupar(DIMENSOES.origem)
+  const porDimensao = Object.fromEntries(Object.entries(DIMENSOES).map(([k, f]) => [k, agrupar(f)]))
 
   const porDispositivo = {}
   for (const e of eventos.filter(e => e.tipo === 'page_view')) {
@@ -131,7 +144,7 @@ async function metricas({ de, ate }) {
   return {
     periodo: { de: ini, ate: fim },
     resumo: { ...resumo, espiadinhas, abandonos, pendentes, reembolsos, eventos: eventos.length },
-    porVersao, porOrigem, porDispositivo, leitura, vendas: lista,
+    porVersao, porOrigem, porDimensao, porDispositivo, leitura, vendas: lista,
   }
 }
 
