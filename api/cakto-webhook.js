@@ -166,8 +166,10 @@ const varianteDe = (order) => order._variante || (/^\d{1,3}$/.test(String(order.
 async function versaoPelaOferta(order) {
   const ids = [order.offer?.short_id, order.offer?.id].filter(Boolean).map(String)
   if (!ids.length) return null
-  const { data } = await supabase.from('acervo_versoes').select('id, checkout_url')
-  return (data || []).find(v => ids.some(id => String(v.checkout_url || '').includes(id)))?.id || null
+  const { data } = await supabase.from('acervo_versoes').select('id, checkout_url, status').order('id')
+  const bate = (data || []).filter(v => ids.some(id => String(v.checkout_url || '').includes(id)))
+  // Se mais de uma versão usa esse checkout, fica com a ativa; se ainda assim empatar, a primeira
+  return (bate.find(v => v.status === 'ativa') || bate[0])?.id || null
 }
 
 async function completarFbDaVisitante(order) {
@@ -179,9 +181,9 @@ async function completarFbDaVisitante(order) {
     lista = data || []
   }
   const acha = (campo) => lista.find(e => e[campo])?.[campo] || null
-  // Versão da página: pela oferta, porque cada versão tem o próprio checkout e é o que a pessoa comprou de fato.
-  // A visita registrada é o que ela viu por último e só entra se a oferta não bater com nenhuma versão.
-  const variante = await versaoPelaOferta(order) || acha('variante')
+  // Versão da página: a da visita registrada, porque várias versões podem usar o mesmo checkout (teste de copy
+  // com o mesmo preço). Só sem visita (link direto pro checkout, ex.: ManyChat) a versão vem da oferta.
+  const variante = acha('variante') || await versaoPelaOferta(order)
   return {
     ...order,
     fbp: order.fbp || acha('fbp'),
