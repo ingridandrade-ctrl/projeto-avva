@@ -32,7 +32,7 @@ export default function Privacidade() {
         <p>Os dados de navegação ficam por até 12 meses. Os dados da compra ficam pelo tempo do seu acesso e pelo prazo que a lei exige pra documentos fiscais.</p>
 
         <h2>Seus direitos</h2>
-        <p>Pela LGPD, você pode pedir a qualquer momento pra saber quais dados a gente tem sobre você, corrigir, apagar ou pedir que a gente pare de usar pra anúncios. É só escrever pro e-mail de contato que aparece nos e-mails da sua compra. A gente responde em até 15 dias.</p>
+        <p>Pela LGPD, você pode pedir a qualquer momento pra saber quais dados a gente tem sobre você, corrigir, apagar ou pedir que a gente pare de usar pra anúncios. É só escrever pra <a href="mailto:suporte@metodoavva.com">suporte@metodoavva.com</a>. A gente responde em até 15 dias.</p>
         <p>Pra sair dos anúncios da Meta, você também pode ajustar as preferências de anúncios na sua conta do Facebook ou do Instagram.</p>
 
         <h2>Cookies</h2>
