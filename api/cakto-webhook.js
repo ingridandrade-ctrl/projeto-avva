@@ -397,7 +397,8 @@ export default async function handler(req, res) {
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
         await registrarAbandono(order)
-        await rastrearCheckoutNaMeta(event, order)
+        // Completa com fbp, IP e navegador da visita, senão o CheckoutCarregou sai sem eles
+        await rastrearCheckoutNaMeta(event, await completarFbDaVisitante(order))
         results.push(await handleAbandonment(order))
         continue
       }
