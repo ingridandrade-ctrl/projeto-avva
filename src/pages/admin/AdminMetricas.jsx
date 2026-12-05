@@ -11,7 +11,7 @@ const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toIS
 const SECOES = { hero: 'Topo', 'o-que-encontra': 'O que você vai encontrar', 'como-funciona': 'Como funciona', espiadinha: 'Espiadinha', preco: 'Preço', 'pra-quem': 'Pra quem é', '30-dias': 'Daqui a 30 dias', 'quem-faz': 'Quem faz', faq: 'FAQ' }
 const STATUS = { paid: 'Paga', waiting_payment: 'Pix pendente', refused: 'Recusada', refunded: 'Reembolsada', chargedback: 'Chargeback', refund_requested: 'Pedido de reembolso', canceled: 'Cancelada' }
 
-const DIMENSOES = { origem: 'Origem', campanha: 'Campanha', conjunto: 'Conjunto', anuncio: 'Anúncio', posicionamento: 'Posicionamento' }
+const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Conjunto', anuncio: 'Anúncio', posicionamento: 'Posicionamento' }
 
 const PERIODOS = [
   { label: 'Hoje', dias: 0 },
@@ -24,7 +24,7 @@ export default function AdminMetricas() {
   const { session } = useAuth()
   const [dias, setDias] = useState(30)
   const [intervalo, setIntervalo] = useState({ de: '', ate: '' })
-  const [dimensao, setDimensao] = useState('origem')
+  const [dimensao, setDimensao] = useState('canal')
   const [m, setM] = useState(null)
   const [erro, setErro] = useState(null)
   const [carregando, setCarregando] = useState(false)
@@ -167,7 +167,7 @@ export default function AdminMetricas() {
                   </table>
                 )
               })()}
-              <p className="adm-metricas__dica">Campanha, conjunto, anúncio e posicionamento vêm dos parâmetros de URL do anúncio (modelo em Versões). Conversão = vendas sobre visitantes.</p>
+              <p className="adm-metricas__dica">Canal separa anúncio da Meta, orgânico e links com UTM própria. Campanha, conjunto, anúncio e posicionamento vêm dos parâmetros de URL do anúncio (modelo em Versões). Conversão = vendas sobre visitantes.</p>
             </div>
           </section>
 

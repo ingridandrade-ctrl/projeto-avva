@@ -40,7 +40,7 @@ async function metricas({ de, ate }) {
   const fim = ate ? new Date(new Date(ate).getTime() + 864e5).toISOString() : new Date(Date.now() + 864e5).toISOString()
 
   const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }] = await Promise.all([
-    supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
+    supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, fbclid, fbc, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
     supabase.from('acervo_vendas').select('*').gte('criado_em', ini).lt('criado_em', fim).order('criado_em', { ascending: false }).limit(5000),
   ])
   if (e1 || e2) return { error: (e1 || e2).message }
@@ -80,7 +80,31 @@ async function metricas({ de, ate }) {
   // Visitas e vendas agrupadas por cada dimensão da UTM. Com o modelo da Cakto no anúncio,
   // campanha = utm_campaign, conjunto = utm_medium, anúncio = utm_content, posicionamento = utm_term.
   const limpo = (v) => (v && String(v).length > 1 ? String(v) : '')
+  // Canal: anúncio da Meta (clique com fbclid ou utm da Meta), link com UTM próprio, ou o site
+  // de onde a pessoa veio. WhatsApp e e-mail chegam sem referrer, por isso os links deles precisam de UTM.
+  const FONTES_META = new Set(['fb', 'ig', 'an', 'msg', 'facebook', 'instagram', 'meta'])
+  const canalDe = (o) => {
+    const src = limpo(o.utm_source).toLowerCase()
+    if (o.fbclid || o.fbc || (FONTES_META.has(src) && String(o.utm_campaign || '').includes('|'))) return 'Anúncio Meta'
+    if (src) {
+      if (src === 'instagram' || src === 'ig') return 'Instagram orgânico'
+      if (src === 'facebook' || src === 'fb') return 'Facebook orgânico'
+      if (src === 'whatsapp' || src === 'wpp') return 'WhatsApp'
+      if (src === 'email' || src === 'e-mail' || src === 'newsletter') return 'E-mail'
+      return `Link com UTM: ${src}`
+    }
+    const ref = String(o.referrer || '').toLowerCase()
+    if (!ref) return 'Direto ou sem origem'
+    if (ref.includes('instagram.')) return 'Instagram orgânico'
+    if (ref.includes('facebook.') || ref.includes('fb.')) return 'Facebook orgânico'
+    if (ref.includes('google.')) return 'Google'
+    if (ref.includes('youtube.') || ref.includes('youtu.be')) return 'YouTube'
+    if (ref.includes('tiktok.')) return 'TikTok'
+    if (ref.includes('metodoavva.com')) return 'Dentro do site'
+    try { return `Outro: ${new URL(ref).hostname.replace(/^www\./, '')}` } catch { return 'Outro' }
+  }
   const DIMENSOES = {
+    canal: canalDe,
     origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_campaign), limpo(o.utm_content)].filter(Boolean).join(' · '),
     campanha: (o) => limpo(o.utm_campaign) || '(sem campanha)',
     conjunto: (o) => limpo(o.utm_medium) || '(sem conjunto)',
