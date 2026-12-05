@@ -147,6 +147,7 @@ export default function AdminVersoes() {
       )}
 
       <MontadorUtm versoes={versoes || []} />
+      <ParametrosMeta versoes={versoes || []} />
 
       <section className="adm-card adm-versoes__bloco">
         <div className="adm-card__header"><h2>Pixel da Meta e Clarity</h2></div>
@@ -216,7 +217,6 @@ const ORIGENS = [
     explica: 'Em utm_term diga qual e-mail da sequência, pra ver qual trouxe mais gente.' },
   { id: 'outro', rotulo: 'Outro', source: '', dica: 'Preencha os campos à mão.', mediums: ['descricao', 'comentario', 'bio', 'link'], terms: [],
     exemplos: { source: 'youtube', medium: 'descricao', term: 'video-5-erros' }, explica: 'utm_source é o site ou app de onde vem. utm_medium é o lugar dentro dele.' },
-  { id: 'meta', rotulo: 'Anúncio Meta', source: '', dica: 'A Meta preenche tudo sozinha. Não monte à mão.', mediums: [], terms: [], explica: '' },
 ]
 
 // Deixa a etiqueta no formato que não dá erro: minúscula, sem acento, sem espaço (vira hífen), só letras, números, hífen e underline
@@ -242,8 +242,6 @@ function MontadorUtm({ versoes }) {
   const params = new URLSearchParams()
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
   const link = `${SITE}${rota}${params.toString() ? '?' + params.toString() : ''}`
-  const linkMeta = `${SITE}${rota}?${UTM_META}`
-
   async function copiar(texto, qual) {
     try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
   }
@@ -258,44 +256,65 @@ function MontadorUtm({ versoes }) {
 
   return (
     <section className="adm-card adm-versoes__bloco">
-      <div className="adm-card__header"><h2>Montar link com UTM</h2><span className="adm-versoes__nota">Escolha de onde o link vai sair</span></div>
+      <div className="adm-card__header"><h2>Montar link orgânico</h2><span className="adm-versoes__nota">Stories, bio, direct, WhatsApp, e-mail</span></div>
       <div className="adm-card__body">
         <div className="adm-versoes__origens">
           {ORIGENS.map(x => <button key={x.id} type="button" className={`adm-btn adm-btn--sm ${origem === x.id ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => trocarOrigem(x.id)}>{x.rotulo}</button>)}
         </div>
-        <p className="adm-versoes__nota">{o.dica} {o.explica}{o.id !== 'meta' && ' Clique numa sugestão ou escreva o que quiser: tudo vira minúscula, sem acento e sem espaço sozinho.'}</p>
+        <p className="adm-versoes__nota">{o.dica} {o.explica} Clique numa sugestão ou escreva o que quiser: tudo vira minúscula, sem acento e sem espaço sozinho.</p>
+        <div className="adm-versoes__utm">
+          <label>Versão<select className="adm-input" value={f.versao} onChange={set('versao')}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
+          {o.id === 'outro' && <label>utm_source <small>de onde vem</small><input className="adm-input" value={f.utm_source} onChange={set('utm_source')} placeholder={`ex.: ${o.exemplos.source}`} /></label>}
+          <label>utm_medium <small>por onde o link saiu</small><input className="adm-input" value={f.utm_medium} onChange={set('utm_medium')} placeholder={`ex.: ${o.mediums[0] || ''}`} /><Sugestoes itens={o.mediums} atual={f.utm_medium} onPick={pick('utm_medium')} /></label>
+          <label>utm_campaign <small>produto e etapa</small><input className="adm-input" value={f.utm_campaign} onChange={set('utm_campaign')} placeholder="ex.: vendas-acervo" /><Sugestoes itens={CAMPANHAS} atual={f.utm_campaign} onPick={pick('utm_campaign')} /></label>
+          <label>utm_term <small>detalhe, opcional</small><input className="adm-input" value={f.utm_term} onChange={set('utm_term')} placeholder={o.terms[0] ? `ex.: ${o.terms[0]}` : (o.exemplos?.term ? `ex.: ${o.exemplos.term}` : 'opcional')} /><Sugestoes itens={o.terms} atual={f.utm_term} onPick={pick('utm_term')} /></label>
+        </div>
+        <div className="adm-versoes__link">
+          <code>{link}</code>
+          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(link, 'link')}>{copiado === 'link' ? 'Copiado' : 'Copiar'}</button>
+        </div>
+      </div>
+    </section>
+  )
+}
 
-        {o.id === 'meta' ? (
-          <>
-            <p className="adm-versoes__nota">No Gerenciador de Anúncios, em Destino › Parâmetros de URL, cole o trecho abaixo. A Meta troca cada {'{{…}}'} pelo nome e pelo número da campanha, do conjunto e do anúncio, e diz se veio do Instagram ou do Facebook e de qual posicionamento. É com isso que o painel separa cada anúncio.</p>
-            <div className="adm-versoes__link">
-              <code>{UTM_META}</code>
-              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(UTM_META, 'meta')}>{copiado === 'meta' ? 'Copiado' : 'Copiar'}</button>
-            </div>
-            <p className="adm-versoes__nota">Se preferir colar o link inteiro no campo de URL do anúncio:</p>
-            <div className="adm-versoes__utm">
-              <label>Versão<select className="adm-input" value={f.versao} onChange={set('versao')}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
-            </div>
-            <div className="adm-versoes__link">
-              <code>{linkMeta}</code>
-              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(linkMeta, 'linkmeta')}>{copiado === 'linkmeta' ? 'Copiado' : 'Copiar'}</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="adm-versoes__utm">
-              <label>Versão<select className="adm-input" value={f.versao} onChange={set('versao')}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
-              {o.id === 'outro' && <label>utm_source <small>de onde vem</small><input className="adm-input" value={f.utm_source} onChange={set('utm_source')} placeholder={`ex.: ${o.exemplos.source}`} /></label>}
-              <label>utm_medium <small>por onde o link saiu</small><input className="adm-input" value={f.utm_medium} onChange={set('utm_medium')} placeholder={`ex.: ${o.mediums[0] || ''}`} /><Sugestoes itens={o.mediums} atual={f.utm_medium} onPick={pick('utm_medium')} /></label>
-              <label>utm_campaign <small>produto e etapa</small><input className="adm-input" value={f.utm_campaign} onChange={set('utm_campaign')} placeholder="ex.: vendas-acervo" /><Sugestoes itens={CAMPANHAS} atual={f.utm_campaign} onPick={pick('utm_campaign')} /></label>
-              <label>utm_term <small>detalhe, opcional</small><input className="adm-input" value={f.utm_term} onChange={set('utm_term')} placeholder={o.terms[0] ? `ex.: ${o.terms[0]}` : (o.exemplos?.term ? `ex.: ${o.exemplos.term}` : 'opcional')} /><Sugestoes itens={o.terms} atual={f.utm_term} onPick={pick('utm_term')} /></label>
-            </div>
-            <div className="adm-versoes__link">
-              <code>{link}</code>
-              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(link, 'link')}>{copiado === 'link' ? 'Copiado' : 'Copiar'}</button>
-            </div>
-          </>
-        )}
+// Bloco fixo dos anúncios: não se monta nada, é copiar e colar no Gerenciador. A Meta troca cada chave sozinha.
+const CHAVES_META = [
+  ['utm_source', '{{site_source_name}}', 'ig ou fb: de qual rede veio o clique'],
+  ['utm_campaign', '{{campaign.name}}|{{campaign.id}}', 'nome e número da campanha'],
+  ['utm_medium', '{{adset.name}}|{{adset.id}}', 'nome e número do conjunto'],
+  ['utm_content', '{{ad.name}}|{{ad.id}}', 'nome e número do anúncio'],
+  ['utm_term', '{{placement}}', 'posicionamento: Instagram_Stories, Instagram_Reels, Facebook_Feed…'],
+]
+
+function ParametrosMeta({ versoes }) {
+  const [versao, setVersao] = useState('1')
+  const [copiado, setCopiado] = useState('')
+  const rota = versoes.find(v => v.id === versao)?.rota || '/acervo-de-anuncios'
+  const linkMeta = `${SITE}${rota}?${UTM_META}`
+  async function copiar(texto, qual) {
+    try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
+  }
+  return (
+    <section className="adm-card adm-versoes__bloco">
+      <div className="adm-card__header"><h2>Parâmetros pros anúncios</h2><span className="adm-versoes__nota">Fixo: copie e cole na Meta</span></div>
+      <div className="adm-card__body">
+        <p className="adm-versoes__nota">No Gerenciador de Anúncios, dentro do anúncio, vá em <strong>Destino › Parâmetros de URL</strong> e cole o trecho abaixo. É o mesmo pra todo anúncio, de qualquer campanha. A Meta troca cada chave pelo nome e pelo número do que ela já tem, e é com isso que o painel separa campanha, conjunto, criativo e posicionamento.</p>
+        <div className="adm-versoes__link">
+          <code>{UTM_META}</code>
+          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(UTM_META, 'meta')}>{copiado === 'meta' ? 'Copiado' : 'Copiar'}</button>
+        </div>
+        <ul className="adm-versoes__chaves">
+          {CHAVES_META.map(([k, chave, vira]) => <li key={k}><b>{k}</b><code>{chave}</code><span>{vira}</span></li>)}
+        </ul>
+        <p className="adm-versoes__nota">Se preferir colar o link inteiro no campo de URL do site do anúncio, escolha a versão da página:</p>
+        <div className="adm-versoes__utm">
+          <label>Versão<select className="adm-input" value={versao} onChange={e => setVersao(e.target.value)}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
+        </div>
+        <div className="adm-versoes__link">
+          <code>{linkMeta}</code>
+          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(linkMeta, 'linkmeta')}>{copiado === 'linkmeta' ? 'Copiado' : 'Copiar'}</button>
+        </div>
       </div>
     </section>
   )
