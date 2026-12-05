@@ -146,8 +146,7 @@ export default function AdminVersoes() {
         </div>
       )}
 
-      <MontadorUtm versoes={versoes || []} />
-      <ParametrosMeta versoes={versoes || []} />
+      <LinksUtm versoes={versoes || []} />
 
       <section className="adm-card adm-versoes__bloco">
         <div className="adm-card__header"><h2>Pixel da Meta e Clarity</h2></div>
@@ -222,100 +221,144 @@ const ORIGENS = [
 // Deixa a etiqueta no formato que não dá erro: minúscula, sem acento, sem espaço (vira hífen), só letras, números, hífen e underline
 const limpaUtm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '')
 
-// Botões de sugestão embaixo de um campo. Clicou, preencheu; o campo continua aceitando qualquer texto.
-function Sugestoes({ itens, atual, onPick }) {
-  if (!itens?.length) return null
+// Uma linha de opções: botões grandes pra escolher e um campo livre discreto ao lado.
+// O que está no campo é o que vale; clicar numa opção só preenche o campo.
+function Opcoes({ itens, valor, onChange, livre = 'ou escreva' }) {
+  const [editando, setEditando] = useState(false)
+  const custom = valor && !itens.includes(valor)
   return (
-    <div className="adm-versoes__sug">
-      {itens.map(v => <button key={v} type="button" className={atual === v ? 'ativo' : ''} onClick={() => onPick(v)}>{v}</button>)}
+    <div className="utm__opcoes">
+      {itens.map(v => <button key={v} type="button" className={`utm__opcao ${valor === v ? 'is-on' : ''}`} onClick={() => { onChange(v); setEditando(false) }}>{v}</button>)}
+      {(editando || custom) ? (
+        <input className="utm__livre" autoFocus value={custom ? valor : ''} onChange={e => onChange(limpaUtm(e.target.value))} onBlur={() => { if (!custom) setEditando(false) }} placeholder="escreva aqui" />
+      ) : (
+        <button type="button" className="utm__opcao utm__opcao--livre" onClick={() => setEditando(true)}>{livre}…</button>
+      )}
     </div>
   )
 }
 
-function MontadorUtm({ versoes }) {
-  const [origem, setOrigem] = useState('ig')
-  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
-  const [copiado, setCopiado] = useState('')
-  const o = ORIGENS.find(x => x.id === origem) || ORIGENS[0]
-  const rota = versoes.find(v => v.id === f.versao)?.rota || '/acervo-de-anuncios'
-  const valores = { ...f, utm_source: o.id === 'outro' ? f.utm_source : o.source }
-  const params = new URLSearchParams()
-  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
-  const link = `${SITE}${rota}${params.toString() ? '?' + params.toString() : ''}`
-  async function copiar(texto, qual) {
-    try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
-  }
-  const set = (k) => (e) => setF(x => ({ ...x, [k]: k === 'versao' ? e.target.value : limpaUtm(e.target.value) }))
-  const pick = (k) => (v) => setF(x => ({ ...x, [k]: v }))
-  // Trocar a origem já deixa o medium na primeira sugestão dela e limpa o detalhe
-  const trocarOrigem = (id) => {
-    const n = ORIGENS.find(x => x.id === id)
-    setOrigem(id)
-    setF(x => ({ ...x, utm_source: n?.exemplos?.source || '', utm_medium: n?.id === 'outro' ? (n.exemplos?.medium || '') : (n?.mediums?.[0] || ''), utm_term: '' }))
-  }
-
+// Quebra o link em pedaços pra colorir cada parâmetro
+function LinkColorido({ base, params }) {
+  const pares = [...params.entries()]
   return (
-    <section className="adm-card adm-versoes__bloco">
-      <div className="adm-card__header"><h2>Montar link orgânico</h2><span className="adm-versoes__nota">Stories, bio, direct, WhatsApp, e-mail</span></div>
-      <div className="adm-card__body">
-        <div className="adm-versoes__origens">
-          {ORIGENS.map(x => <button key={x.id} type="button" className={`adm-btn adm-btn--sm ${origem === x.id ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => trocarOrigem(x.id)}>{x.rotulo}</button>)}
-        </div>
-        <p className="adm-versoes__nota">{o.dica} {o.explica} Clique numa sugestão ou escreva o que quiser: tudo vira minúscula, sem acento e sem espaço sozinho.</p>
-        <div className="adm-versoes__utm">
-          <label>Versão<select className="adm-input" value={f.versao} onChange={set('versao')}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
-          {o.id === 'outro' && <label>utm_source <small>de onde vem</small><input className="adm-input" value={f.utm_source} onChange={set('utm_source')} placeholder={`ex.: ${o.exemplos.source}`} /></label>}
-          <label>utm_medium <small>por onde o link saiu</small><input className="adm-input" value={f.utm_medium} onChange={set('utm_medium')} placeholder={`ex.: ${o.mediums[0] || ''}`} /><Sugestoes itens={o.mediums} atual={f.utm_medium} onPick={pick('utm_medium')} /></label>
-          <label>utm_campaign <small>produto e etapa</small><input className="adm-input" value={f.utm_campaign} onChange={set('utm_campaign')} placeholder="ex.: vendas-acervo" /><Sugestoes itens={CAMPANHAS} atual={f.utm_campaign} onPick={pick('utm_campaign')} /></label>
-          <label>utm_term <small>detalhe, opcional</small><input className="adm-input" value={f.utm_term} onChange={set('utm_term')} placeholder={o.terms[0] ? `ex.: ${o.terms[0]}` : (o.exemplos?.term ? `ex.: ${o.exemplos.term}` : 'opcional')} /><Sugestoes itens={o.terms} atual={f.utm_term} onPick={pick('utm_term')} /></label>
-        </div>
-        <div className="adm-versoes__link">
-          <code>{link}</code>
-          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(link, 'link')}>{copiado === 'link' ? 'Copiado' : 'Copiar'}</button>
-        </div>
-      </div>
-    </section>
+    <code className="utm__link">
+      <span className="utm__base">{base}</span>
+      {pares.map(([k, v], i) => <span key={k}><span className="utm__sep">{i === 0 ? '?' : '&'}</span><span className="utm__chave">{k}=</span><span className={`utm__valor utm__valor--${k.replace('utm_', '')}`}>{v}</span></span>)}
+    </code>
   )
 }
 
 // Bloco fixo dos anúncios: não se monta nada, é copiar e colar no Gerenciador. A Meta troca cada chave sozinha.
 const CHAVES_META = [
-  ['utm_source', '{{site_source_name}}', 'ig ou fb: de qual rede veio o clique'],
-  ['utm_campaign', '{{campaign.name}}|{{campaign.id}}', 'nome e número da campanha'],
-  ['utm_medium', '{{adset.name}}|{{adset.id}}', 'nome e número do conjunto'],
-  ['utm_content', '{{ad.name}}|{{ad.id}}', 'nome e número do anúncio'],
-  ['utm_term', '{{placement}}', 'posicionamento: Instagram_Stories, Instagram_Reels, Facebook_Feed…'],
+  ['utm_source', '{{site_source_name}}', 'ig ou fb'],
+  ['utm_campaign', '{{campaign.name}}|{{campaign.id}}', 'campanha'],
+  ['utm_medium', '{{adset.name}}|{{adset.id}}', 'conjunto'],
+  ['utm_content', '{{ad.name}}|{{ad.id}}', 'anúncio'],
+  ['utm_term', '{{placement}}', 'posicionamento'],
 ]
 
-function ParametrosMeta({ versoes }) {
-  const [versao, setVersao] = useState('1')
+const ABAS = [...ORIGENS.map(o => ({ id: o.id, rotulo: o.rotulo.replace(' orgânico', ''), sub: o.rotulo.includes('orgânico') ? 'orgânico' : '' })), { id: 'meta', rotulo: 'Anúncio Meta', sub: 'fixo' }]
+
+function LinksUtm({ versoes }) {
+  const [aba, setAba] = useState('ig')
+  const [f, setF] = useState({ versao: '1', utm_source: '', utm_medium: 'stories', utm_campaign: 'vendas-acervo', utm_term: '' })
   const [copiado, setCopiado] = useState('')
-  const rota = versoes.find(v => v.id === versao)?.rota || '/acervo-de-anuncios'
-  const linkMeta = `${SITE}${rota}?${UTM_META}`
+  const o = ORIGENS.find(x => x.id === aba) || ORIGENS[0]
+  const rota = versoes.find(v => v.id === f.versao)?.rota || '/acervo-de-anuncios'
+  const base = `${SITE}${rota}`
+  const valores = { ...f, utm_source: aba === 'outro' ? f.utm_source : o.source }
+  const params = new URLSearchParams()
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term']) if (String(valores[k] || '').trim()) params.set(k, String(valores[k]).trim())
+  const link = `${base}${params.toString() ? '?' + params.toString() : ''}`
+  const linkMeta = `${base}?${UTM_META}`
+
   async function copiar(texto, qual) {
     try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1500) } catch { /* sem clipboard */ }
   }
+  const set = (k) => (v) => setF(x => ({ ...x, [k]: v }))
+  // Trocar a aba já deixa o medium na primeira opção dela e limpa o detalhe
+  const trocar = (id) => {
+    const n = ORIGENS.find(x => x.id === id)
+    setAba(id)
+    if (n) setF(x => ({ ...x, utm_source: n.exemplos?.source || '', utm_medium: n.id === 'outro' ? (n.exemplos?.medium || '') : (n.mediums[0] || ''), utm_term: '' }))
+  }
+  const versao = (
+    <label className="utm__versao">Página
+      <select className="adm-input" value={f.versao} onChange={e => set('versao')(e.target.value)}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select>
+    </label>
+  )
+  const botaoCopiar = (texto, qual) => <button type="button" className="adm-btn adm-btn--primary utm__copiar" onClick={() => copiar(texto, qual)}>{copiado === qual ? 'Copiado ✓' : 'Copiar'}</button>
+
   return (
-    <section className="adm-card adm-versoes__bloco">
-      <div className="adm-card__header"><h2>Parâmetros pros anúncios</h2><span className="adm-versoes__nota">Fixo: copie e cole na Meta</span></div>
-      <div className="adm-card__body">
-        <p className="adm-versoes__nota">No Gerenciador de Anúncios, dentro do anúncio, vá em <strong>Destino › Parâmetros de URL</strong> e cole o trecho abaixo. É o mesmo pra todo anúncio, de qualquer campanha. A Meta troca cada chave pelo nome e pelo número do que ela já tem, e é com isso que o painel separa campanha, conjunto, criativo e posicionamento.</p>
-        <div className="adm-versoes__link">
-          <code>{UTM_META}</code>
-          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(UTM_META, 'meta')}>{copiado === 'meta' ? 'Copiado' : 'Copiar'}</button>
-        </div>
-        <ul className="adm-versoes__chaves">
-          {CHAVES_META.map(([k, chave, vira]) => <li key={k}><b>{k}</b><code>{chave}</code><span>{vira}</span></li>)}
-        </ul>
-        <p className="adm-versoes__nota">Se preferir colar o link inteiro no campo de URL do site do anúncio, escolha a versão da página:</p>
-        <div className="adm-versoes__utm">
-          <label>Versão<select className="adm-input" value={versao} onChange={e => setVersao(e.target.value)}>{versoes.map(v => <option key={v.id} value={v.id}>Versão {v.id}{v.nome ? ` · ${v.nome}` : ''}</option>)}</select></label>
-        </div>
-        <div className="adm-versoes__link">
-          <code>{linkMeta}</code>
-          <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={() => copiar(linkMeta, 'linkmeta')}>{copiado === 'linkmeta' ? 'Copiado' : 'Copiar'}</button>
-        </div>
+    <section className="adm-card adm-versoes__bloco utm">
+      <div className="adm-card__header"><h2>Links com UTM</h2><span className="adm-versoes__nota">É assim que o painel sabe de onde cada visita e cada venda veio</span></div>
+      <div className="utm__abas" role="tablist">
+        {ABAS.map(a => <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={`utm__aba ${aba === a.id ? 'is-on' : ''}`} onClick={() => trocar(a.id)}>{a.rotulo}{a.sub && <small>{a.sub}</small>}</button>)}
       </div>
+
+      {aba === 'meta' ? (
+        <div className="utm__painel">
+          <div className="utm__passo">
+            <span className="utm__num">1</span>
+            <div>
+              <h3>Copie este trecho</h3>
+              <p>É o mesmo pra todo anúncio, de qualquer campanha. Não precisa mudar nada.</p>
+              <div className="utm__caixa"><code className="utm__link utm__link--meta">{UTM_META}</code>{botaoCopiar(UTM_META, 'meta')}</div>
+            </div>
+          </div>
+          <div className="utm__passo">
+            <span className="utm__num">2</span>
+            <div>
+              <h3>Cole no Gerenciador de Anúncios</h3>
+              <p>Dentro do anúncio, em <strong>Destino › Parâmetros de URL</strong>. A Meta troca cada chave pelo nome e pelo número do que ela já tem:</p>
+              <ul className="utm__chaves">
+                {CHAVES_META.map(([k, chave, vira]) => <li key={k}><span className={`utm__valor utm__valor--${k.replace('utm_', '')}`}>{k}</span><code>{chave}</code><em>{vira}</em></li>)}
+              </ul>
+            </div>
+          </div>
+          <div className="utm__passo">
+            <span className="utm__num">3</span>
+            <div>
+              <h3>Ou cole o link inteiro na URL do site</h3>
+              <p>Se preferir não usar o campo de parâmetros, escolha a página e cole o link completo.</p>
+              {versao}
+              <div className="utm__caixa"><code className="utm__link utm__link--meta">{linkMeta}</code>{botaoCopiar(linkMeta, 'linkmeta')}</div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="utm__painel">
+          <p className="utm__dica">{o.dica} {o.explica}</p>
+          {aba === 'outro' && (
+            <div className="utm__passo">
+              <span className="utm__num">0</span>
+              <div><h3>De onde vem</h3><p>O site ou app de onde o link sai.</p>
+                <input className="adm-input utm__input" value={f.utm_source} onChange={e => set('utm_source')(limpaUtm(e.target.value))} placeholder={`ex.: ${o.exemplos.source}`} /></div>
+            </div>
+          )}
+          <div className="utm__passo">
+            <span className="utm__num">1</span>
+            <div><h3>Por onde o link vai sair</h3><Opcoes key={`m-${aba}`} itens={o.mediums} valor={f.utm_medium} onChange={set('utm_medium')} /></div>
+          </div>
+          <div className="utm__passo">
+            <span className="utm__num">2</span>
+            <div><h3>Produto e etapa</h3><Opcoes itens={CAMPANHAS} valor={f.utm_campaign} onChange={set('utm_campaign')} /></div>
+          </div>
+          <div className="utm__passo">
+            <span className="utm__num">3</span>
+            <div><h3>Detalhe <small>opcional</small></h3><p>Pra separar depois qual story, qual grupo ou qual e-mail trouxe mais gente.</p>
+              <Opcoes key={`t-${aba}`} itens={o.terms} valor={f.utm_term} onChange={set('utm_term')} livre={o.terms.length ? 'ou escreva' : 'escrever'} />
+              {f.utm_term && <button type="button" className="adm-link utm__limpar" onClick={() => set('utm_term')('')}>sem detalhe</button>}
+            </div>
+          </div>
+          <div className="utm__resultado">
+            <div className="utm__resultado-topo"><strong>Seu link</strong>{versao}</div>
+            <div className="utm__caixa"><LinkColorido base={base} params={params} />{botaoCopiar(link, 'link')}</div>
+            <p className="utm__legenda">Tudo vira minúscula, sem acento e sem espaço. O painel lê <span className="utm__valor utm__valor--source">de onde</span>, <span className="utm__valor utm__valor--medium">por onde</span>, <span className="utm__valor utm__valor--campaign">produto e etapa</span>{f.utm_term && <> e <span className="utm__valor utm__valor--term">detalhe</span></>}.</p>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
