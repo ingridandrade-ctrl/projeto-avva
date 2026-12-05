@@ -11,6 +11,8 @@ const diaISO = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toIS
 const SECOES = { hero: 'Topo', 'o-que-encontra': 'O que você vai encontrar', 'como-funciona': 'Como funciona', espiadinha: 'Espiadinha', preco: 'Preço', 'pra-quem': 'Pra quem é', '30-dias': 'Daqui a 30 dias', 'quem-faz': 'Quem faz', faq: 'FAQ' }
 const STATUS = { paid: 'Paga', waiting_payment: 'Pix pendente', refused: 'Recusada', refunded: 'Reembolsada', chargedback: 'Chargeback', refund_requested: 'Pedido de reembolso', canceled: 'Cancelada' }
 
+const DIMENSOES = { canal: 'Canal', origem: 'Origem', campanha: 'Campanha', conjunto: 'Meio ou conjunto', anuncio: 'Criativo ou anúncio', posicionamento: 'Detalhe ou posicionamento' }
+
 const PERIODOS = [
   { label: 'Hoje', dias: 0 },
   { label: '7 dias', dias: 7 },
@@ -21,18 +23,24 @@ const PERIODOS = [
 export default function AdminMetricas() {
   const { session } = useAuth()
   const [dias, setDias] = useState(30)
+  const [intervalo, setIntervalo] = useState({ de: '', ate: '' })
+  const [dimensao, setDimensao] = useState('canal')
   const [m, setM] = useState(null)
   const [erro, setErro] = useState(null)
   const [carregando, setCarregando] = useState(false)
 
   const periodo = useMemo(() => {
+    if (dias === 'custom') {
+      if (!intervalo.de || !intervalo.ate) return null
+      return { de: intervalo.de, ate: intervalo.ate }
+    }
     const ate = new Date()
     const de = new Date(ate.getTime() - dias * 864e5)
     return { de: diaISO(de), ate: diaISO(ate) }
-  }, [dias])
+  }, [dias, intervalo])
 
   useEffect(() => {
-    if (!session) return
+    if (!session || !periodo) return
     let vivo = true
     Promise.resolve().then(() => { if (vivo) setCarregando(true) })
     acervoAdmin(session, 'metricas', periodo).then(out => {
@@ -57,6 +65,14 @@ export default function AdminMetricas() {
         </div>
         <div className="adm-metricas__periodos">
           {PERIODOS.map(p => <button key={p.dias} type="button" className={`adm-btn adm-btn--sm ${dias === p.dias ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => setDias(p.dias)}>{p.label}</button>)}
+          <button type="button" className={`adm-btn adm-btn--sm ${dias === 'custom' ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => setDias('custom')}>Personalizado</button>
+          {dias === 'custom' && (
+            <span className="adm-metricas__datas">
+              <input type="date" className="adm-input" value={intervalo.de} max={intervalo.ate || undefined} onChange={e => setIntervalo(i => ({ ...i, de: e.target.value }))} aria-label="De" />
+              <span>até</span>
+              <input type="date" className="adm-input" value={intervalo.ate} min={intervalo.de || undefined} onChange={e => setIntervalo(i => ({ ...i, ate: e.target.value }))} aria-label="Até" />
+            </span>
+          )}
         </div>
       </div>
 
@@ -131,18 +147,27 @@ export default function AdminMetricas() {
           </div>
 
           <section className="adm-card adm-metricas__bloco">
-            <div className="adm-card__header"><h2>Por origem</h2><span className="adm-metricas__dica">utm_source · campanha · criativo</span></div>
+            <div className="adm-card__header">
+              <h2>Por {DIMENSOES[dimensao].toLowerCase()}</h2>
+              <div className="adm-metricas__dims">
+                {Object.entries(DIMENSOES).map(([k, rotulo]) => <button key={k} type="button" className={`adm-btn adm-btn--sm ${dimensao === k ? 'adm-btn--primary' : 'adm-btn--secondary'}`} onClick={() => setDimensao(k)}>{rotulo}</button>)}
+              </div>
+            </div>
             <div className="adm-card__body adm-metricas__scroll">
-              {m.porOrigem.length === 0 ? <p className="adm-metricas__vazio">Nenhuma origem ainda.</p> : (
-                <table className="adm-metricas__tabela">
-                  <thead><tr><th>Origem</th><th>Visitas</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
-                  <tbody>
-                    {m.porOrigem.map(o => (
-                      <tr key={o.origem}><td className="is-cheio">{o.origem}</td><td data-rotulo="Visitas">{o.visitas}</td><td data-rotulo="Vendas">{o.vendas}</td><td data-rotulo="Conversão">{pct(o.vendas, o.visitas)}</td><td data-rotulo="Receita">{brl(o.receita)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              {(() => {
+                const linhas = (m.porDimensao && m.porDimensao[dimensao]) || m.porOrigem
+                return linhas.length === 0 ? <p className="adm-metricas__vazio">Nada ainda nessa visão.</p> : (
+                  <table className="adm-metricas__tabela">
+                    <thead><tr><th>{DIMENSOES[dimensao]}</th><th>Visitas</th><th>Visitantes</th><th>Vendas</th><th>Conversão</th><th>Receita</th></tr></thead>
+                    <tbody>
+                      {linhas.map(o => (
+                        <tr key={o.origem}><td className="is-cheio">{o.origem}</td><td data-rotulo="Visitas">{o.visitas}</td><td data-rotulo="Visitantes">{o.visitantes ?? '—'}</td><td data-rotulo="Vendas">{o.vendas}</td><td data-rotulo="Conversão">{pct(o.vendas, o.visitantes || o.visitas)}</td><td data-rotulo="Receita">{brl(o.receita)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )
+              })()}
+              <p className="adm-metricas__dica">Canal: anúncio da Meta, orgânico ou link com UTM própria. Meio ou conjunto: no orgânico é onde o link saiu (stories, bio, direct); no anúncio é o conjunto. Criativo ou anúncio: a peça. Posicionamento só a Meta preenche. Conversão = vendas sobre visitantes.</p>
             </div>
           </section>
 

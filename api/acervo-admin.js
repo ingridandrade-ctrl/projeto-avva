@@ -40,7 +40,7 @@ async function metricas({ de, ate }) {
   const fim = ate ? new Date(new Date(ate).getTime() + 864e5).toISOString() : new Date(Date.now() + 864e5).toISOString()
 
   const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }] = await Promise.all([
-    supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
+    supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, fbclid, fbc, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
     supabase.from('acervo_vendas').select('*').gte('criado_em', ini).lt('criado_em', fim).order('criado_em', { ascending: false }).limit(5000),
   ])
   if (e1 || e2) return { error: (e1 || e2).message }
@@ -77,17 +77,57 @@ async function metricas({ de, ate }) {
   const variantes = [...new Set([...eventos.map(e => e.variante), ...aprovadas.map(v => v.variante)].filter(Boolean))].sort()
   const porVersao = variantes.map(v => ({ variante: v, ...funil({ ev: e => e.variante === v, vd: s => s.variante === v }) }))
 
-  const chaveOrigem = (o) => [o.utm_source || '(sem origem)', o.utm_campaign || '', o.utm_content && o.utm_content.length > 2 ? o.utm_content : ''].join(' · ').replace(/( · )+$/, '')
-  const origens = {}
-  for (const e of eventos.filter(e => e.tipo === 'page_view')) {
-    const k = chaveOrigem(e); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
-    origens[k].visitas++
+  // Visitas e vendas agrupadas por cada dimensão da UTM. Com o modelo da Cakto no anúncio,
+  // campanha = utm_campaign, conjunto = utm_medium, anúncio = utm_content, posicionamento = utm_term.
+  const limpo = (v) => (v && String(v).length > 1 ? String(v) : '')
+  // Canal: anúncio da Meta (clique com fbclid ou utm da Meta), link com UTM próprio, ou o site
+  // de onde a pessoa veio. WhatsApp e e-mail chegam sem referrer, por isso os links deles precisam de UTM.
+  const FONTES_META = new Set(['fb', 'ig', 'an', 'msg', 'facebook', 'instagram', 'meta'])
+  const canalDe = (o) => {
+    const src = limpo(o.utm_source).toLowerCase()
+    if (o.fbclid || o.fbc || (FONTES_META.has(src) && String(o.utm_campaign || '').includes('|'))) return 'Anúncio Meta'
+    if (src) {
+      if (src === 'ig-organico' || src === 'instagram' || src === 'ig') return 'Instagram orgânico'
+      if (src === 'fb-organico' || src === 'facebook' || src === 'fb') return 'Facebook orgânico'
+      if (src === 'manychat') return 'Instagram orgânico'
+      if (src === 'whatsapp-api') return 'WhatsApp API'
+      if (src === 'whatsapp' || src === 'wpp') return 'WhatsApp'
+      if (src === 'emailmkt' || src === 'email' || src === 'e-mail' || src === 'newsletter') return 'E-mail'
+      if (['cpc', 'ppc', 'paid', 'display', 'video', 'influencer'].includes(limpo(o.utm_medium).toLowerCase())) return `Anúncio: ${src}`
+      return `Link com UTM: ${src}`
+    }
+    const ref = String(o.referrer || '').toLowerCase()
+    if (!ref) return 'Direto ou sem origem'
+    if (ref.includes('instagram.')) return 'Instagram orgânico'
+    if (ref.includes('facebook.') || ref.includes('fb.')) return 'Facebook orgânico'
+    if (ref.includes('google.')) return 'Google'
+    if (ref.includes('youtube.') || ref.includes('youtu.be')) return 'YouTube'
+    if (ref.includes('tiktok.')) return 'TikTok'
+    if (ref.includes('metodoavva.com')) return 'Dentro do site'
+    try { return `Outro: ${new URL(ref).hostname.replace(/^www\./, '')}` } catch { return 'Outro' }
   }
-  for (const v of aprovadas) {
-    const k = chaveOrigem(v); origens[k] = origens[k] || { origem: k, visitas: 0, vendas: 0, receita: 0 }
-    origens[k].vendas++; origens[k].receita += Number(v.valor) || 0
+  const DIMENSOES = {
+    canal: canalDe,
+    origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_medium), limpo(o.utm_campaign)].filter(Boolean).join(' · '),
+    campanha: (o) => limpo(o.utm_campaign) || '(sem campanha)',
+    conjunto: (o) => limpo(o.utm_medium) || '(sem conjunto)',
+    anuncio: (o) => limpo(o.utm_content) || '(sem anúncio)',
+    posicionamento: (o) => limpo(o.utm_term) || '(sem posicionamento)',
   }
-  const porOrigem = Object.values(origens).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 40)
+  const agrupar = (chave) => {
+    const g = {}
+    for (const e of eventos.filter(e => e.tipo === 'page_view')) {
+      const k = chave(e); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+      g[k].visitas++; g[k].visitantes.add(e.visitante)
+    }
+    for (const v of aprovadas) {
+      const k = chave(v); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+      g[k].vendas++; g[k].receita += Number(v.valor) || 0
+    }
+    return Object.values(g).map(x => ({ ...x, visitantes: x.visitantes.size })).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 60)
+  }
+  const porOrigem = agrupar(DIMENSOES.origem)
+  const porDimensao = Object.fromEntries(Object.entries(DIMENSOES).map(([k, f]) => [k, agrupar(f)]))
 
   const porDispositivo = {}
   for (const e of eventos.filter(e => e.tipo === 'page_view')) {
@@ -131,7 +171,7 @@ async function metricas({ de, ate }) {
   return {
     periodo: { de: ini, ate: fim },
     resumo: { ...resumo, espiadinhas, abandonos, pendentes, reembolsos, eventos: eventos.length },
-    porVersao, porOrigem, porDispositivo, leitura, vendas: lista,
+    porVersao, porOrigem, porDimensao, porDispositivo, leitura, vendas: lista,
   }
 }
 

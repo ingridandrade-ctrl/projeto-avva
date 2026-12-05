@@ -18,5 +18,6 @@ export async function acervoAdmin(session, action, data = {}) {
 
 export const SITE = 'https://metodoavva.com'
 
-// Modelo oficial de UTM da Cakto pro Meta: cola em Destino > Parâmetros de URL do anúncio
-export const UTM_META = 'utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}'
+// Parâmetros de URL pro Gerenciador de Anúncios da Meta (cola em Destino > Parâmetros de URL).
+// A Meta preenche sozinha: site_source_name vira fb, ig, msg ou an; os outros trazem nome|id.
+export const UTM_META = 'utm_source={{site_source_name}}&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}'
