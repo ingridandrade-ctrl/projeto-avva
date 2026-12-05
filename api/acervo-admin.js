@@ -183,10 +183,10 @@ async function listarLinks() {
   if (error) return { error: error.message }
   if (!links?.length) return { links: [] }
   const [{ data: ev }, { data: vd }] = await Promise.all([
-    supabase.from('acervo_eventos').select('visitante, utm_source, utm_medium, utm_campaign, utm_term').eq('tipo', 'page_view').not('utm_source', 'is', null).neq('utm_source', ''),
-    supabase.from('acervo_vendas').select('valor, status, tipo_oferta, utm_source, utm_medium, utm_campaign, utm_term').eq('status', 'paid'),
+    supabase.from('acervo_eventos').select('visitante, utm_source, utm_medium, utm_campaign, utm_content, utm_term').eq('tipo', 'page_view').not('utm_source', 'is', null).neq('utm_source', ''),
+    supabase.from('acervo_vendas').select('valor, status, tipo_oferta, utm_source, utm_medium, utm_campaign, utm_content, utm_term').eq('status', 'paid'),
   ])
-  const chave = (o) => ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term'].map(k => String(o[k] || '').trim().toLowerCase()).join('|')
+  const chave = (o) => ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].map(k => String(o[k] || '').trim().toLowerCase()).join('|')
   const stats = {}
   for (const e of ev || []) { const k = chave(e); stats[k] = stats[k] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }; stats[k].visitas++; stats[k].visitantes.add(e.visitante) }
   for (const v of vd || []) {
@@ -244,7 +244,7 @@ export default async function handler(req, res) {
       if (!String(l.link || '').startsWith('http')) return res.status(400).json({ error: 'Link inválido.' })
       const { error } = await supabase.from('acervo_links').insert({
         nome, grupo: String(l.grupo || 'organico'), canal: String(l.canal || ''), versao: l.versao || null, rota: String(l.rota || '/acervo-de-anuncios'),
-        utm_source: String(l.utm_source || ''), utm_medium: String(l.utm_medium || ''), utm_campaign: String(l.utm_campaign || ''), utm_term: String(l.utm_term || ''),
+        utm_source: String(l.utm_source || ''), utm_medium: String(l.utm_medium || ''), utm_campaign: String(l.utm_campaign || ''), utm_content: String(l.utm_content || ''), utm_term: String(l.utm_term || ''),
         link: String(l.link), quem: admin.email || '',
       })
       if (error) return res.status(500).json({ error: error.message })

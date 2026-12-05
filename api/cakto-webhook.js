@@ -128,7 +128,7 @@ async function registrarVenda(event, order) {
     evento: event,
     status: order.status || null,
     visitante: order.sck || null,
-    variante: order.utm_content || null,
+    variante: varianteDe(order) || null,
     valor: num(order.amount), valor_base: num(order.baseAmount), taxas: num(order.fees), desconto: num(order.discount),
     metodo: order.paymentMethod || null, parcelas: order.installments ?? null, cupom: order.couponCode || null,
     email: normalizeEmail(c.email) || null, nome: c.name || null, telefone: c.phone || null, documento: c.docNumber || null,
@@ -160,9 +160,12 @@ async function registrarAbandono(data) {
 // id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
 // fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
 // então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
+// Versão da página: a registrada na visita; senão, o utm_content só se for o número de uma versão (1, 2…)
+const varianteDe = (order) => order._variante || (/^\d{1,3}$/.test(String(order.utm_content || '')) ? order.utm_content : null) || undefined
+
 async function completarFbDaVisitante(order) {
   if (!order?.sck) return order
-  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent, cidade, estado, pais').eq('visitante', order.sck)
+  const { data } = await supabase.from('acervo_eventos').select('fbp, fbc, ip, user_agent, cidade, estado, pais, variante').eq('visitante', order.sck)
     .order('created_at', { ascending: false }).limit(30)
   const lista = data || []
   const acha = (campo) => lista.find(e => e[campo])?.[campo] || null
@@ -172,6 +175,8 @@ async function completarFbDaVisitante(order) {
     fbc: order.fbc || acha('fbc'),
     _ip: acha('ip'),
     _ua: acha('user_agent'),
+    // Versão da página que a pessoa viu. O utm_content do checkout pode ser o perfil (orgânico) ou o anúncio (Meta)
+    _variante: acha('variante'),
     // Cidade, estado e país da visita (pelo IP) quando a Cakto não manda endereço (Pix não pede)
     _geo: { cidade: acha('cidade'), estado: acha('estado'), pais: acha('pais') },
   }
@@ -197,7 +202,7 @@ async function enviarPurchase(event, order) {
       content_ids: [produto.short_id || produto.id, oferta.short_id || oferta.id].filter(Boolean).map(String),
       content_type: 'product',
       value: Number(order.amount) || undefined, currency: 'BRL',
-      order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: order.utm_content || undefined,
+      order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: varianteDe(order),
     },
   }], { supabase })
 }
@@ -219,7 +224,7 @@ async function rastrearCheckoutNaMeta(event, order) {
     await enviarEventosMeta([{
       event_name: 'BumpAdicionado', event_id: `bump:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
       event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
-      custom_data: { content_name: produto.name || 'Order bump', content_ids: [String(produto.short_id || produto.id || 'bump')], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: order.utm_content || undefined },
+      custom_data: { content_name: produto.name || 'Order bump', content_ids: [String(produto.short_id || produto.id || 'bump')], content_type: 'product', value: Number(order.amount) || undefined, currency: 'BRL', acervo_variante: varianteDe(order) },
     }], { supabase })
     return
   }
@@ -229,7 +234,7 @@ async function rastrearCheckoutNaMeta(event, order) {
   if (await alreadyProcessed(`meta_cc:${chave}`)) return
 
   const user_data = userDataDoPedido(order)
-  const custom = { ...PRODUTO_ACERVO, acervo_variante: order.utm_content || undefined, value: Number(order.amount) || undefined, currency: 'BRL' }
+  const custom = { ...PRODUTO_ACERVO, acervo_variante: varianteDe(order), value: Number(order.amount) || undefined, currency: 'BRL' }
   const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || URL_PAGINA, user_data, custom_data: custom }
   const data = [{ ...base, event_name: 'CheckoutCarregou', event_id: `cc:${chave}` }]
   if (!abandono) data.push({ ...base, event_name: 'AddPaymentInfo', event_id: `api:${chave}` })
@@ -237,7 +242,7 @@ async function rastrearCheckoutNaMeta(event, order) {
 
   // No nosso painel, a jornada da visitante ganha a etapa do checkout
   await supabase.from('acervo_eventos').insert({
-    tipo: 'checkout_carregou', visitante: order.sck || null, variante: order.utm_content || null,
+    tipo: 'checkout_carregou', visitante: order.sck || null, variante: varianteDe(order) || null,
     utm_source: order.utm_source || null, utm_medium: order.utm_medium || null, utm_campaign: order.utm_campaign || null,
     utm_term: order.utm_term || null, utm_content: order.utm_content || null, fbp: order.fbp || null, fbc: order.fbc || null,
     dados: { pedido: order.id || null, evento: event, abandono },
@@ -403,9 +408,9 @@ export default async function handler(req, res) {
         continue
       }
       if (!order?.id) continue
-      await registrarVenda(event, order)
+      const pedido = await completarFbDaVisitante(order)
+      await registrarVenda(event, pedido)
       if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) {
-        const pedido = await completarFbDaVisitante(order)
         await rastrearCheckoutNaMeta(event, pedido)
         if (event === 'purchase_approved') await enviarPurchase(event, pedido)
       }
