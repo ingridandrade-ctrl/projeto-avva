@@ -109,7 +109,8 @@ export default function MemberDashboard() {
       owned: hasKit,
       comingSoon: !hasKit,
     },
-  ]
+  // O Kit de Execução só aparece pra quem tem. Pras outras alunas, a home mostra só o Acervo.
+  ].filter(p => p.key !== 'kit' || hasKit)
 
   return (
     <div className="member-dashboard">
@@ -168,7 +169,7 @@ export default function MemberDashboard() {
       <section className="home-products">
         <div className="home-products__head">
           <h2>Seus produtos</h2>
-          <p>O que você já tem acesso e o que ainda pode desbloquear</p>
+          <p>{hasKit ? 'O que você já tem acesso' : 'Tudo que você tem acesso fica aqui'}</p>
         </div>
 
         <div className="home-products__grid">
