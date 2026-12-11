@@ -233,7 +233,7 @@ export default function AdminAdForm({ kind = 'anuncio' }) {
               <option value="">Selecione...</option>
               {collections.filter(c => !isObjectiveCollection(c) && c.slug !== PAGES_SLUG).map(c => (
                 <option key={c.id} value={c.id}>
-                  {c.is_bonus ? `Bônus — ${c.title}` : c.title}
+                  {c.is_bonus ? `Bônus — ${c.title}` : c.title}{c.hidden ? ' (oculta das alunas)' : ''}
                 </option>
               ))}
             </select>
