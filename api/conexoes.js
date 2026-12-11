@@ -97,7 +97,15 @@ async function resend() {
   }
   try {
     const r = await pedir('https://api.resend.com/domains', { headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` } })
-    if (!r.ok) return { status: 'erro', resumo: `O Resend recusou a chave (resposta ${r.status}).`, detalhes }
+    if (!r.ok) {
+      const corpo = await r.json().catch(() => ({}))
+      // Chave "só de envio" (sending access): envia normalmente, mas não deixa listar domínios
+      if (r.status === 401 && /restricted/i.test(`${corpo.name || ''} ${corpo.message || ''}`)) {
+        detalhes.push('A chave do Resend é só de envio: os e-mails saem, mas não dá pra conferir daqui se o domínio está verificado')
+        return { status: 'atencao', resumo: 'Chave só de envio. Pra ver o status do domínio aqui, crie no Resend uma chave com acesso total e troque RESEND_API_KEY na Vercel.', detalhes }
+      }
+      return { status: 'erro', resumo: `O Resend recusou a chave (resposta ${r.status}${corpo.message ? `: ${corpo.message}` : ''}).`, detalhes }
+    }
     const { data = [] } = await r.json().catch(() => ({}))
     const verificados = data.filter(d => d.status === 'verified')
     for (const d of data) detalhes.push(`Domínio ${d.name}: ${d.status === 'verified' ? 'verificado' : d.status}`)
