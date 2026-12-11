@@ -1,13 +1,11 @@
 // Recebe o Database Webhook do Supabase (INSERT em aplicacoes) e avisa por e-mail via Resend.
-const DASHBOARD_URL = 'https://metodoavva.com/admin/mentoria'
+// O texto do aviso está em lib/emails/mentoria.js (padrão) ou editado no Hub.
+import { createClient } from '@supabase/supabase-js'
+import { emailsDoGatilho } from '../lib/emails/carregar.js'
+import { dadosAplicacao } from '../lib/emails/mentoria.js'
+import { enviarResend } from '../lib/emails/enviar.js'
 
-const esc = (v) => String(v ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
-const resumo = (v, max = 400) => {
-  const s = String(v ?? '').trim()
-  return s.length > max ? s.slice(0, max).trimEnd() + '…' : s
-}
+const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
@@ -26,74 +24,22 @@ export default async function handler(req, res) {
   }
 
   const a = payload.record
-  const to = (process.env.NOTIFY_TO || 'ingridandrade@arthea.com.br,floraschueler@gmail.com')
-    .split(',').map(s => s.trim()).filter(Boolean)
-  const from = process.env.NOTIFY_FROM || 'Mentoria Avva <onboarding@resend.dev>'
-  const origem = a.origem === 'ingrid' ? 'Ingrid' : 'Flora'
+  const destPadrao = (process.env.NOTIFY_TO || 'ingridandrade@arthea.com.br,floraschueler@gmail.com')
+  const fromPadrao = process.env.NOTIFY_FROM || 'Mentoria Avva <onboarding@resend.dev>'
 
-  const linha = (label, valor) => `
-    <tr>
-      <td style="padding:10px 0;border-bottom:1px solid #eee7df;color:#8a7a72;font-size:13px;width:38%;vertical-align:top">${label}</td>
-      <td style="padding:10px 0;border-bottom:1px solid #eee7df;color:#4C362D;font-size:15px;font-weight:500;vertical-align:top">${esc(valor) || '—'}</td>
-    </tr>`
+  // O aviso editado no Hub (Mentoria › Configurações › E-mails) ou, no padrão, o texto de sempre
+  const mails = await emailsDoGatilho(supabase, 'aplicacao_nova', { ...dadosAplicacao(a), registro: a })
+  if (!mails.length) return res.status(200).json({ ok: true, desligado: true })
 
-  const html = `
-  <div style="margin:0;padding:32px 16px;background:#F7F4F0;font-family:Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
-    <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #eee7df;border-radius:20px;overflow:hidden">
-      <div style="padding:28px 32px;background:#0C4747">
-        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#D4B99A;font-weight:600;margin-bottom:8px">Mentoria Avva · via ${origem}</div>
-        <div style="font-size:24px;line-height:1.2;color:#F7F4F0;font-weight:600">Nova aplicação de ${esc(a.nome)}</div>
-      </div>
-      <div style="padding:24px 32px">
-        <table style="width:100%;border-collapse:collapse">
-          ${linha('Nicho', a.nicho)}
-          ${linha('Tempo de atuação', a.tempo_atuacao)}
-          ${linha('Faturamento atual', a.faturamento_atual)}
-          ${linha('Objetivo em 6 meses', a.objetivo_faturamento)}
-          ${linha('Preço do produto principal', a.preco_produto_principal)}
-          ${linha('Momento atual', a.momento_atual)}
-          ${linha('WhatsApp', a.whatsapp)}
-          ${linha('E-mail', a.email)}
-          ${linha('Instagram', a.instagram)}
-        </table>
-        <div style="margin-top:22px;padding:16px 18px;background:#F7F4F0;border-left:3px solid #965E41;border-radius:10px">
-          <div style="font-size:12px;color:#965E41;font-weight:600;margin-bottom:6px">O que está travando o crescimento</div>
-          <div style="font-size:14px;line-height:1.6;color:#4C362D;white-space:pre-wrap">${esc(resumo(a.o_que_trava))}</div>
-        </div>
-        <a href="${DASHBOARD_URL}" style="display:inline-block;margin-top:24px;padding:14px 24px;background:#965E41;color:#F7F4F0;text-decoration:none;border-radius:100px;font-weight:600;font-size:15px">Abrir no dashboard →</a>
-      </div>
-      <div style="padding:16px 32px;border-top:1px solid #eee7df;font-size:12px;color:#8a7a72">
-        Responder este e-mail responde direto para a candidata.
-      </div>
-    </div>
-  </div>`
-
-  const texto = [
-    `Nova aplicação de ${a.nome} (via ${origem})`,
-    `Nicho: ${a.nicho}`,
-    `Faturamento: ${a.faturamento_atual}`,
-    `WhatsApp: ${a.whatsapp}`,
-    `E-mail: ${a.email}`,
-    `Instagram: ${a.instagram}`,
-    '',
-    `Dashboard: ${DASHBOARD_URL}`,
-  ].join('\n')
-
-  const enviar = (dest) => fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from,
-      to: [dest],
-      reply_to: a.email || undefined,
-      subject: `Nova aplicação: ${a.nome} · ${a.faturamento_atual}`,
-      html,
-      text: texto,
-    }),
-  }).then(async r => ({ dest, status: r.status, body: r.ok ? '' : await r.text().catch(() => '') }))
+  const envios = []
+  for (const m of mails) {
+    const to = String(m.destinatarios || destPadrao).split(',').map(s => s.trim()).filter(Boolean)
+    for (const dest of to) envios.push({ dest, mail: { ...m, from: m.from || fromPadrao, replyTo: a.email || undefined } })
+  }
+  const enviar = ({ dest, mail }) => enviarResend(dest, mail).then(r => ({ dest, status: r.status || (r.skipped ? 500 : 200), body: r.error || '' }))
 
   // Um envio por destinatária: se o Resend recusar uma (ex.: domínio não verificado), a outra ainda recebe
-  const resultados = await Promise.all(to.map(enviar))
+  const resultados = await Promise.all(envios.map(enviar))
   const falhas = resultados.filter(r => r.status >= 300)
   falhas.forEach(f => console.error('resend error', f.dest, f.status, f.body))
 
