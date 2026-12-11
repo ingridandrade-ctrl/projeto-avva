@@ -5,6 +5,7 @@ import { AdminEmBreve } from './AdminProductHub'
 import { acervoAdmin } from '../../lib/acervoAdminApi'
 import AdminAnuncios from './AdminAnuncios'
 import { Area, Barras, Eixo, Rosca, Delta, Segmentado } from './Graficos'
+import { caminho } from '../../lib/curva'
 import './AdminMetricas.css'
 
 import { brl, inteiro, pct, fmtDia } from '../../lib/formato'
@@ -293,15 +294,45 @@ function Funil({ r }) {
   ]
   // Largura de cada camada: escala suave (raiz quadrada) pra ponta não sumir quando
   // a conversão é de poucos por cento. A proporção exata está nos números ao lado.
-  const larg = passos.map(p => Math.max(34, 100 * Math.sqrt(p.n / base)))
+  const larg = passos.map(p => Math.max(22, 100 * Math.sqrt(p.n / base)))
   const geral = r.visitantes ? (100 * r.vendas) / r.visitantes : null
   const sitGeral = situacao(geral, REFERENCIAS.geral)
 
+  // Uma forma só, afunilando: o viewBox tem 100 de largura e H por passo de altura, e o
+  // svg estica pra ocupar a lista (preserveAspectRatio none). Os cantos usam raios
+  // diferentes em x e y porque a escala horizontal e a vertical não são iguais.
+  const H = 60, n = passos.length, alt = n * H, rx = 6, ry = 12
+  const dir = passos.map((_, i) => [50 + larg[i] / 2, i * H + H / 2])
+  const esq = passos.map((_, i) => [50 - larg[i] / 2, i * H + H / 2])
+  const topo = larg[0] / 2, pe = (larg[n - 1] * 0.9) / 2
+  const descida = caminho([[50 + topo, ry], ...dir, [50 + pe, alt - ry]]).replace(/^M [^C]*/, '')
+  const subida = caminho([[50 - pe, alt - ry], ...[...esq].reverse(), [50 - topo, ry]]).replace(/^M [^C]*/, '')
+  const forma = [
+    `M ${50 - topo} ${ry} Q ${50 - topo} 0 ${50 - topo + rx} 0 L ${50 + topo - rx} 0 Q ${50 + topo} 0 ${50 + topo} ${ry}`,
+    descida,
+    `Q ${50 + pe} ${alt} ${50 + pe - rx} ${alt} L ${50 - pe + rx} ${alt} Q ${50 - pe} ${alt} ${50 - pe} ${alt - ry}`,
+    subida,
+    'Z',
+  ].join(' ')
+
   return (
     <div className="mt__funil">
-      <div className="mt__funil-forma" aria-hidden="true">
-        {passos.map((p, i) => <i key={p.rotulo} style={{ width: `${larg[i]}%`, '--i': i }} className={i === passos.length - 1 ? 'is-fim' : ''} />)}
-      </div>
+      <div className="mt__funil-corpo">
+      <svg className="mt__funil-forma" viewBox={`0 0 100 ${alt}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="mtFunilGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#1A6868" />
+            <stop offset="0.55" stopColor="#3F9A93" />
+            <stop offset="0.8" stopColor="#6E9A8E" />
+            <stop offset="1" stopColor="#B07A5C" />
+          </linearGradient>
+          <clipPath id="mtFunilClip"><path d={forma} /></clipPath>
+        </defs>
+        <path d={forma} fill="url(#mtFunilGrad)" />
+        <g clipPath="url(#mtFunilClip)" stroke="rgba(255,255,255,0.45)" strokeWidth="1" vectorEffect="non-scaling-stroke">
+          {passos.slice(1).map((p, i) => <line key={p.rotulo} x1="0" x2="100" y1={(i + 1) * H} y2={(i + 1) * H} />)}
+        </g>
+      </svg>
       <ol className="mt__funil-passos">
         {passos.map((p, i) => {
           const anterior = i === 0 ? null : passos[i - 1].n
@@ -320,6 +351,7 @@ function Funil({ r }) {
           )
         })}
       </ol>
+      </div>
       <footer className="mt__funil-geral">
         <div><span>Conversão geral</span><strong>{geral == null ? '—' : pct(r.vendas, r.visitantes)}</strong></div>
         <small className={`mt__ref mt__ref--${sitGeral || 'sem'}`}><i />{REFERENCIAS.geral.texto}</small>
