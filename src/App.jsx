@@ -41,6 +41,7 @@ const FavoritesPage = lazy(() => import('./pages/favorites/FavoritesPage'))
 const AdminCollections = lazy(() => import('./pages/admin/AdminCollections'))
 const AdminSugestoes = lazy(() => import('./pages/admin/AdminSugestoes'))
 const AdminVersoes = lazy(() => import('./pages/admin/AdminVersoes'))
+const AdminEmails = lazy(() => import('./pages/admin/AdminEmails'))
 const FormIngrid = lazy(() => import('./pages/FormIngrid'))
 const Confirmacao = lazy(() => import('./pages/Confirmacao'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -163,6 +164,7 @@ export default function App() {
                   <Route index element={<AdminProductSectionIndex secao="configuracoes" />} />
                   <Route path="versoes" element={<AdminVersoes secao="versoes" />} />
                   <Route path="utm" element={<AdminVersoes secao="utm" />} />
+                  <Route path="emails" element={<AdminEmails />} />
                 </Route>
 
                 {/* Endereços antigos dentro do produto */}

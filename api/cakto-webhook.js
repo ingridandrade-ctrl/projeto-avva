@@ -25,7 +25,8 @@
 //   ACERVO_REPLY_TO        pra onde vai a resposta da aluna (padrão suporte@metodoavva.com)
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
-import { welcomeEmail, abandonEmail, pixEmail, refusedEmail } from '../lib/emails/acervo.js'
+import { formataVencimento } from '../lib/emails/acervo.js'
+import { emailsDoGatilho } from '../lib/emails/carregar.js'
 import { PRODUTO_ACERVO, URL_PAGINA, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
 
 const TOLERANCE_SECONDS = 5 * 60
@@ -91,11 +92,12 @@ function isKitProduct(order) {
 }
 
 // Envia um e-mail pelo Resend. Sem RESEND_API_KEY, pula em silêncio.
-async function sendEmail(to, { subject, html, text }) {
+// Remetente e resposta vêm do e-mail editado no Hub; sem eles, os de sempre.
+async function sendEmail(to, { subject, html, text, from: fromHub, replyTo: replyHub }) {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return { skipped: true }
-  const from = process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
-  const replyTo = process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
+  const from = fromHub || process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
+  const replyTo = replyHub || process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -105,7 +107,14 @@ async function sendEmail(to, { subject, html, text }) {
   return { status: r.status }
 }
 
-const sendWelcomeEmail = ({ email, name, hasKit }) => sendEmail(email, welcomeEmail({ email, name, hasKit }))
+// Manda todos os e-mails ligados pro gatilho (o editado no Hub ou o padrão do código)
+async function sendGatilho(gatilho, to, dados) {
+  const mails = await emailsDoGatilho(supabase, gatilho, dados)
+  let r = { skipped: mails.length ? undefined : 'desligado' }
+  for (const m of mails) r = await sendEmail(to, m)
+  return r
+}
+const sendWelcomeEmail = ({ email, name, hasKit }) => sendGatilho('compra_aprovada', email, { nome: name, email, kit: hasKit })
 
 // Quem já tem acesso liberado não precisa de e-mail de pré-compra
 async function hasAccess(email) {
@@ -277,7 +286,7 @@ async function handleAbandonment(data) {
   const key = `checkout_abandonment:${email}:${data?.offer?.id || ''}:${data?.createdAt || today()}`
   if (await alreadyProcessed(key)) return { email, duplicate: true }
   if (await hasAccess(email)) return { email, skipped: 'already_has_access' }
-  const r = await sendEmail(email, abandonEmail({ name: data.customerName, checkoutUrl: data.checkoutUrl }))
+  const r = await sendGatilho('abandono', email, { nome: data.customerName, email, link_checkout: data.checkoutUrl })
   return { email, sent: true, ...r }
 }
 
@@ -300,10 +309,9 @@ async function handlePreSale(event, order) {
 
   const name = order.customer?.name
   const checkoutUrl = order.checkoutUrl
-  const mail = event === 'pix_gerado'
-    ? pixEmail({ name, checkoutUrl, pixCode: order.pix?.qrCode, expiresAt: order.pix?.expirationDate })
-    : refusedEmail({ name, checkoutUrl })
-  const r = await sendEmail(email, mail)
+  const r = event === 'pix_gerado'
+    ? await sendGatilho('pix_gerado', email, { nome: name, email, link_checkout: checkoutUrl, pix_codigo: order.pix?.qrCode || '', expiresAt: order.pix?.expirationDate, pix_vence: formataVencimento(order.pix?.expirationDate) })
+    : await sendGatilho('recusado', email, { nome: name, email, link_checkout: checkoutUrl })
   return { id: order.id, sent: true, ...r }
 }
 

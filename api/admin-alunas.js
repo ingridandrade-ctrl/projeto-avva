@@ -13,7 +13,7 @@
 //   resend    { id }                 reenvia o e-mail de boas-vindas
 //   remove    { id }                 apaga a conta (login + perfil)
 import { createClient } from '@supabase/supabase-js'
-import { welcomeEmail } from '../lib/emails/acervo.js'
+import { emailsDoGatilho } from '../lib/emails/carregar.js'
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -34,11 +34,12 @@ async function requireAdmin(req) {
   return profile?.is_admin ? profile : null
 }
 
-async function sendEmail(to, { subject, html, text }) {
+// Remetente e resposta vêm do e-mail editado no Hub; sem eles, os de sempre.
+async function sendEmail(to, { subject, html, text, from: fromHub, replyTo: replyHub }) {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return { skipped: true }
-  const from = process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
-  const replyTo = process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
+  const from = fromHub || process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
+  const replyTo = replyHub || process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -50,6 +51,15 @@ async function sendEmail(to, { subject, html, text }) {
     return { error: `Resend respondeu ${r.status}` }
   }
   return { sent: true }
+}
+
+// O e-mail de boas-vindas (o editado no Hub ou o padrão do código), mais os extras do mesmo gatilho
+async function sendWelcome(to, { email, name, hasKit }) {
+  const mails = await emailsDoGatilho(supabase, 'compra_aprovada', { nome: name, email, kit: Boolean(hasKit) })
+  if (!mails.length) return { skipped: true, desligado: true }
+  let r = null
+  for (const m of mails) r = await sendEmail(to, m)
+  return r
 }
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString()
@@ -105,7 +115,7 @@ async function create({ email, name, hasKit, sendEmail: send }) {
   if (profileError) return { error: `Login criado, mas o perfil falhou: ${profileError.message}` }
 
   let mail = null
-  if (send) mail = await sendEmail(email, welcomeEmail({ email, name, hasKit: Boolean(hasKit) }))
+  if (send) mail = await sendWelcome(email, { email, name, hasKit })
   return { ok: true, id: authUser.user.id, mail }
 }
 
@@ -147,8 +157,9 @@ export default async function handler(req, res) {
     }
 
     if (action === 'resend') {
-      const mail = await sendEmail(user.email, welcomeEmail({ email: user.email, name: user.name, hasKit: user.has_order_bump }))
+      const mail = await sendWelcome(user.email, { email: user.email, name: user.name, hasKit: user.has_order_bump })
       if (mail.error) return res.status(502).json({ error: mail.error })
+      if (mail.desligado) return res.status(400).json({ error: 'O e-mail de boas-vindas está desligado em Acervo › Configurações › E-mails.' })
       if (mail.skipped) return res.status(400).json({ error: 'RESEND_API_KEY não configurada na Vercel.' })
       return res.status(200).json({ ok: true })
     }

@@ -9,7 +9,17 @@
 //   (versoes.save também registra sozinho na linha do tempo o que mudou de preço, checkout, status e endereço)
 //   links.list / links.add { link } / links.remove { id }  (links com UTM salvos, com visitas e vendas de cada um)
 //   metricas       { de, ate }        números do período: resumo, período anterior, por dia, por versão, por origem, seções, vendas
+//   emails.list                       e-mails automáticos de todos os produtos (Configurações > E-mails)
+//   emails.save    { email }          cria ou atualiza um e-mail (valida variáveis obrigatórias)
+//   emails.ligar   { id, ativo }      liga ou desliga
+//   emails.restaurar { id }           volta um dos cinco originais pro texto do código
+//   emails.remove  { id }             apaga um e-mail criado no Hub (os originais não saem)
+//   emails.teste   { email }          manda o e-mail, com dados de exemplo, pro e-mail de quem está logada
 import { createClient } from '@supabase/supabase-js'
+import { FASES, GATILHOS, LAYOUTS, PADROES, comPadrao, faltando, EMAIL_VALIDO } from '../lib/emails/modelos.js'
+import { renderizar } from '../lib/emails/render.js'
+import { padraoDoCodigo, limparCacheEmails } from '../lib/emails/carregar.js'
+import { enviarResend } from '../lib/emails/enviar.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -272,6 +282,144 @@ async function listarLinks() {
   return { links: links.map(l => { const s = stats[chave(l)]; return { ...l, visitas: s?.visitas || 0, visitantes: s?.visitantes.size || 0, vendas: s?.vendas || 0, receita: s?.receita || 0 } }) }
 }
 
+
+// ---- E-mails automáticos (Configurações > E-mails) --------------------------------
+
+const CAMPOS_EMAIL = ['produto', 'fase', 'gatilho', 'nome', 'modo', 'layout', 'assunto', 'remetente_nome', 'remetente_email', 'responder_para', 'destinatarios', 'corpo']
+const PRODUTOS = new Set(['acervo', 'kit', 'mentoria'])
+
+const erroTabelaEmails = (error) => (/emails_automaticos/.test(error.message) && /does not exist|schema cache/.test(error.message)
+  ? 'A tabela de e-mails ainda não existe. Rode a migration supabase/migrations/20261212_emails.sql no SQL Editor do Supabase.'
+  : error.message)
+
+async function listarEmails() {
+  const { data, error } = await supabase.from('emails_automaticos').select('*').order('created_at')
+  if (error) return { error: erroTabelaEmails(error) }
+  return { emails: (data || []).map(comPadrao) }
+}
+
+const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'email'
+
+function validarEmail(e) {
+  if (!String(e.nome || '').trim()) return 'Dê um nome pro e-mail.'
+  const g = GATILHOS[e.gatilho]
+  if (!g) return 'Escolha um gatilho.'
+  if (!PRODUTOS.has(e.produto)) return 'Produto inválido.'
+  if (g.produto && g.produto !== e.produto) return `O gatilho "${g.nome}" é do produto ${g.produto}.`
+  if (!FASES.some(f => f.id === e.fase)) return 'Escolha uma fase.'
+  if (!['texto', 'html'].includes(e.modo)) return 'Modo inválido.'
+  if (!LAYOUTS.some(l => l.id === e.layout)) return 'Moldura inválida.'
+  if (!String(e.assunto || '').trim()) return 'O assunto está vazio.'
+  if (!String(e.corpo || '').trim()) return 'O corpo do e-mail está vazio.'
+  if (e.remetente_email && !EMAIL_VALIDO(e.remetente_email)) return 'O e-mail do remetente não parece válido.'
+  if (e.responder_para && !EMAIL_VALIDO(e.responder_para)) return 'O e-mail de "responder para" não parece válido.'
+  if (g.destinatarios) {
+    const lista = String(e.destinatarios || '').split(',').map(x => x.trim()).filter(Boolean)
+    if (!lista.length) return 'Esse aviso precisa de pelo menos um destinatário.'
+    const ruim = lista.find(x => !EMAIL_VALIDO(x))
+    if (ruim) return `Destinatário inválido: ${ruim}`
+  }
+  const faltam = faltando(e)
+  if (faltam.length) return `Esse e-mail precisa ter ${faltam.map(v => `{{${v}}}`).join(' e ')} no corpo, senão a pessoa fica sem o link.`
+  return null
+}
+
+const versaoPraHistorico = (linha, quem) => ({ em: new Date().toISOString(), por: quem, usa_padrao: Boolean(linha.usa_padrao), ...Object.fromEntries(CAMPOS_EMAIL.filter(k => k !== 'produto' && k !== 'gatilho').map(k => [k, linha[k] ?? ''])) })
+
+async function registrarEmail(produto, quem, texto, ref) {
+  try {
+    const { error } = await supabase.from('acervo_mudancas').insert({ produto, origem: 'manual', tipo: 'email', quem, o_que_mudou: texto, por_que: '', ref })
+    if (error) console.error('linha do tempo (e-mail):', error.message)
+  } catch (e) { console.error('linha do tempo (e-mail):', e?.message || e) }
+}
+
+async function salvarEmail(entrada, quem) {
+  const e = {}
+  for (const k of CAMPOS_EMAIL) e[k] = String(entrada?.[k] ?? '').trim()
+  e.corpo = String(entrada?.corpo ?? '')
+  const id = String(entrada?.id || '').trim()
+  const { data: antes, error: erroAntes } = id ? await supabase.from('emails_automaticos').select('*').eq('id', id).maybeSingle() : { data: null }
+  if (erroAntes) return { error: erroTabelaEmails(erroAntes) }
+  // Os originais não trocam de gatilho nem de produto: é por eles que o envio os encontra
+  if (antes?.padrao) { e.gatilho = antes.gatilho; e.produto = antes.produto }
+  const erro = validarEmail(e)
+  if (erro) return { error: erro }
+
+  const linha = { ...e, usa_padrao: false, atualizado_por: quem, updated_at: new Date().toISOString() }
+  if (antes) {
+    linha.id = antes.id
+    linha.historico = [versaoPraHistorico(comPadrao(antes), antes.atualizado_por || ''), ...(antes.historico || [])].slice(0, 10)
+  } else {
+    let novoId = `${slug(e.nome)}-${Math.random().toString(36).slice(2, 6)}`
+    if (PADROES[novoId]) novoId += '-2'
+    linha.id = novoId
+    linha.ativo = entrada?.ativo === false ? false : true
+    linha.padrao = false
+    linha.historico = []
+  }
+  const { data, error } = await supabase.from('emails_automaticos').upsert(linha, { onConflict: 'id' }).select().maybeSingle()
+  if (error) return { error: erroTabelaEmails(error) }
+  limparCacheEmails()
+  await registrarEmail(data.produto, quem, antes ? `E-mail "${data.nome}" editado${antes.usa_padrao ? ' (saiu do padrão)' : ''}` : `E-mail "${data.nome}" criado (${GATILHOS[data.gatilho]?.nome || data.gatilho})`, data.id)
+  return { email: comPadrao(data) }
+}
+
+async function ligarEmail(id, ativo, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('id, nome, produto, ativo').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes) return { error: 'E-mail não encontrado.' }
+  const { error } = await supabase.from('emails_automaticos').update({ ativo: Boolean(ativo), atualizado_por: quem, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  if (antes.ativo !== Boolean(ativo)) await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" ${ativo ? 'ligado' : 'desligado'}`, id)
+  return { ok: true }
+}
+
+async function restaurarEmail(id, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('*').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes || !antes.padrao || !PADROES[id]) return { error: 'Só os cinco e-mails originais têm padrão pra restaurar.' }
+  const historico = antes.usa_padrao ? antes.historico || [] : [versaoPraHistorico(antes, antes.atualizado_por || ''), ...(antes.historico || [])].slice(0, 10)
+  const { data, error } = await supabase.from('emails_automaticos').update({ usa_padrao: true, historico, atualizado_por: quem, updated_at: new Date().toISOString() }).eq('id', id).select().maybeSingle()
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  if (!antes.usa_padrao) await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" restaurado pro padrão`, id)
+  return { email: comPadrao(data) }
+}
+
+async function removerEmail(id, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('id, nome, produto, padrao').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes) return { error: 'E-mail não encontrado.' }
+  if (antes.padrao) return { error: 'Os cinco e-mails originais não podem ser excluídos. Se não quiser que saia, desligue.' }
+  const { error } = await supabase.from('emails_automaticos').delete().eq('id', id)
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" excluído`, id)
+  return { ok: true }
+}
+
+// Manda o e-mail como está na tela (salvo ou não), com dados de exemplo, só pra quem está logada
+async function testarEmail(entrada, admin) {
+  const para = admin.email
+  if (!EMAIL_VALIDO(para)) return { error: 'Sua conta de admin não tem e-mail pra receber o teste.' }
+  const e = { ...entrada, corpo: String(entrada?.corpo ?? '') }
+  const g = GATILHOS[e.gatilho]
+  if (!g) return { error: 'Escolha um gatilho.' }
+  let mail
+  if (e.usa_padrao && PADROES[e.id]) {
+    mail = padraoDoCodigo(e.id, { ...g.exemplo })
+  } else {
+    const erro = validarEmail({ ...e, produto: e.produto || g.produto || 'acervo' })
+    if (erro) return { error: erro }
+    try { mail = renderizar(e, g.exemplo) } catch (err) { return { error: `Não consegui montar o e-mail: ${err?.message || err}` } }
+  }
+  const from = mail.from || (e.produto === 'mentoria' ? (process.env.NOTIFY_FROM || 'Mentoria Avva <onboarding@resend.dev>') : (process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'))
+  const r = await enviarResend(para, { ...mail, from, subject: `[TESTE] ${mail.subject}` })
+  if (r.error) return { error: r.error }
+  return { ok: true, para }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
@@ -330,6 +478,12 @@ export default async function handler(req, res) {
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ ok: true })
     }
+    if (action === 'emails.list') return res.status(200).json(await listarEmails())
+    if (action === 'emails.save') { const out = await salvarEmail(body.email || {}, admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.ligar') { const out = await ligarEmail(String(body.id || ''), Boolean(body.ativo), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.restaurar') { const out = await restaurarEmail(String(body.id || ''), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.remove') { const out = await removerEmail(String(body.id || ''), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.teste') { const out = await testarEmail(body.email || {}, admin); return res.status(out.error ? 400 : 200).json(out) }
     return res.status(400).json({ error: 'Ação desconhecida.' })
   } catch (err) {
     console.error('acervo-admin', err)

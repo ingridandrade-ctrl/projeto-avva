@@ -25,6 +25,7 @@ export const PRODUCTS = {
     configuracoes: [
       { to: 'versoes', label: 'Versões da página' },
       { to: 'utm', label: 'Links com UTM' },
+      { to: 'emails', label: 'E-mails' },
     ],
   },
   kit: {
@@ -51,7 +52,9 @@ export const PRODUCTS = {
       { to: 'aplicacoes', label: 'Aplicações' },
     ],
     andamento: ANDAMENTO,
-    configuracoes: [],
+    configuracoes: [
+      { to: 'emails', label: 'E-mails' },
+    ],
   },
 }
 
