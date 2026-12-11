@@ -75,6 +75,49 @@ export default function AdminDashboard() {
         </p>
       </header>
 
+      {/* Cards de área: as três portas do admin, em cima de tudo */}
+      <div className="admin-dash__areas">
+        <Link to="/admin/produtos" className="area-card area-card--produtos">
+          <div className="area-card__top">
+            <span className="area-card__icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+            </span>
+            {novas > 0 && <span className="area-card__badge area-card__badge--alert">{novas} {novas === 1 ? 'aplicação nova' : 'aplicações novas'}</span>}
+          </div>
+          <h2>Produtos</h2>
+          <p>Acervo de Anúncios, Kit de Execução e Mentoria. Cada um com conteúdo, métricas, andamento e configurações.</p>
+          <span className="area-card__cta">Abrir produtos →</span>
+        </Link>
+
+        <Link to="/admin/alunas" className="area-card area-card--alunas">
+          <div className="area-card__top">
+            <span className="area-card__icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            {alunas?.stats.bloqueadas > 0 && <span className="area-card__badge area-card__badge--alert">{alunas.stats.bloqueadas} {alunas.stats.bloqueadas === 1 ? 'bloqueada' : 'bloqueadas'}</span>}
+          </div>
+          <h2>Alunas</h2>
+          <p>Quem comprou, o que cada uma tem, bloqueios, reenvio do e-mail de acesso e liberação na mão.</p>
+          <div className="area-card__stats">
+            <span><strong>{n(alunas?.stats.total)}</strong> com acesso</span>
+            <span><strong>{n(alunas?.stats.comKit)}</strong> com o Kit</span>
+          </div>
+          <span className="area-card__cta">Ver alunas →</span>
+        </Link>
+
+        <Link to="/admin/configuracoes" className="area-card area-card--config">
+          <div className="area-card__top">
+            <span className="area-card__icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span className="area-card__badge">Geral</span>
+          </div>
+          <h2>Configurações</h2>
+          <p>Quem administra o Hub, as conexões e os e-mails automáticos.</p>
+          <span className="area-card__cta">Abrir configurações →</span>
+        </Link>
+      </div>
+
       <section className="adm-card admin-dash__avisos" aria-labelledby="avisos-titulo">
         <div className="admin-dash__avisos-head">
           <h2 id="avisos-titulo">Avisos</h2>
@@ -113,32 +156,7 @@ export default function AdminDashboard() {
         </Link>
       </section>
 
-      {/* Atalhos: o menu lateral já leva pra tudo, aqui é só pra ir direto */}
       <div className="admin-dash__atalhos">
-        <Link to="/admin/produtos" className="adm-card admin-dash__atalho">
-          <span className="admin-dash__atalho-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
-          <div>
-            <h3>Produtos</h3>
-            <p>Acervo, Kit e Mentoria: conteúdo, métricas, andamento e configurações.</p>
-          </div>
-          <span className="admin-dash__atalho-cta">Abrir →</span>
-        </Link>
-        <Link to="/admin/alunas" className="adm-card admin-dash__atalho">
-          <span className="admin-dash__atalho-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-          <div>
-            <h3>Alunas</h3>
-            <p>Quem tem acesso, o que cada uma tem, bloqueios e liberação na mão.</p>
-          </div>
-          <span className="admin-dash__atalho-cta">Abrir →</span>
-        </Link>
-        <Link to="/admin/configuracoes" className="adm-card admin-dash__atalho">
-          <span className="admin-dash__atalho-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
-          <div>
-            <h3>Configurações</h3>
-            <p>Usuários do admin, conexões e e-mails.</p>
-          </div>
-          <span className="admin-dash__atalho-cta">Abrir →</span>
-        </Link>
         <Link to="/admin/produtos/acervo/configuracoes/utm" className="adm-card admin-dash__atalho">
           <span className="admin-dash__atalho-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
           <div>
