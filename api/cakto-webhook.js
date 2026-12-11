@@ -5,6 +5,8 @@
 //                       Kit de Execução se veio como order bump e manda o e-mail
 //                       de boas-vindas pelo Resend
 //   reembolso / chargeback -> bloqueia o acesso na hora
+//   (venda aprovada, reembolso e chargeback também entram na linha do tempo do
+//    admin, em acervo_mudancas, por último e sem nunca interromper o fluxo)
 //   abandono de checkout, Pix gerado, cartão recusado -> e-mail de pré-compra
 //                       (um por pessoa/pedido, e nunca pra quem já tem acesso)
 //
@@ -385,6 +387,36 @@ async function revokeAccess(order) {
   return { ok: true, blocked: true }
 }
 
+// Linha do tempo do admin (Andamento > Alterações): venda aprovada, reembolso e chargeback
+// entram sozinhos. Roda DEPOIS de liberar o acesso e mandar o e-mail, e um erro aqui nunca
+// chega no fluxo principal: só vai pro log.
+const reais = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : `R$ ${Number(v).toFixed(2).replace('.', ',')}`)
+function linhaDoTempo(event, order, resultado) {
+  if (!order?.id || resultado?.duplicate || resultado?.skipped) return null
+  const kit = isKitProduct(order)
+  if (!kit && !isAcervoProduct(order)) return null
+  const produto = kit ? 'kit' : 'acervo'
+  const nome = kit ? 'Kit de Execução' : 'Acervo de Anúncios'
+  const valor = reais(order.amount)
+  const base = {
+    produto, origem: 'automatico', quem: 'Cakto', versao: varianteDe(order) || null, ref: String(order.id),
+    dados: { pedido: order.id, oferta: order.offer?.name || null, metodo: order.paymentMethod || null, utm_campaign: order.utm_campaign || null, utm_content: order.utm_content || null },
+  }
+  if (event === 'purchase_approved') return { ...base, tipo: 'venda', o_que_mudou: `Venda aprovada: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.offer?.name ? `Oferta ${order.offer.name}` : '', depois: valor }
+  if (event === 'refund') return { ...base, tipo: 'reembolso', o_que_mudou: `Reembolso: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.refund_reason || order.reason || '', antes: valor }
+  if (event === 'chargeback') return { ...base, tipo: 'reembolso', o_que_mudou: `Chargeback: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.reason || '', antes: valor }
+  return null
+}
+async function registrarLinhaDoTempo(linhas) {
+  if (!linhas.length) return
+  try {
+    const { error } = await supabase.from('acervo_mudancas').insert(linhas)
+    if (error) console.error('linha do tempo (acervo_mudancas):', error.message)
+  } catch (e) {
+    console.error('linha do tempo (acervo_mudancas):', e?.message || e)
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
@@ -414,6 +446,7 @@ export default async function handler(req, res) {
 
   try {
     const results = []
+    const linhas = []
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
         await registrarAbandono(order)
@@ -450,7 +483,11 @@ export default async function handler(req, res) {
       } else {
         results.push({ id: order.id, ...(await revokeAccess(order)) })
       }
+      const linha = linhaDoTempo(event, order, results[results.length - 1])
+      if (linha) linhas.push(linha)
     }
+    // Só depois de tudo o que importa (acesso e e-mail) é que a linha do tempo é escrita
+    await registrarLinhaDoTempo(linhas)
     return res.status(200).json({ ok: true, event, results })
   } catch (err) {
     console.error('Webhook error:', err)

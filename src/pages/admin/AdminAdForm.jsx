@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
+import { registrarMudanca, nomeDe } from '../../lib/andamento'
 import { NICHES, MEDIA_TYPES, objectivesFrom, isObjectiveCollection, specialsFrom, PAGE_TYPES, PAGE_MEDIA_TYPES, PAGE_NICHES, PAGES_SLUG } from '../../lib/catalog'
 import './AdminAdForm.css'
 
@@ -8,6 +10,7 @@ import './AdminAdForm.css'
 // de origem (vai sempre pra coleção "paginas"); tem tipo de página e chega
 // como print ou PDF.
 export default function AdminAdForm({ kind = 'anuncio' }) {
+  const { profile, session } = useAuth()
   const { id } = useParams()
   const navigate = useNavigate()
   const isEdit = Boolean(id)
@@ -137,10 +140,11 @@ export default function AdminAdForm({ kind = 'anuncio' }) {
     const dur = form.media_type === 'video' && !ehPagina && String(form.duration_seconds).trim() !== '' ? parseInt(form.duration_seconds, 10) : null
     const row = { ...form, kind, page_type: ehPagina ? form.page_type : null, objectives: ehPagina ? [] : form.objectives, extras: ehPagina ? [] : form.extras.filter(s => s !== origem?.slug), duration_seconds: Number.isFinite(dur) && dur > 0 ? dur : null }
     let error
+    let criado = null
     if (isEdit) {
       ;({ error } = await supabase.from('ads').update(row).eq('id', id))
     } else {
-      ;({ error } = await supabase.from('ads').insert(row))
+      ;({ data: criado, error } = await supabase.from('ads').insert(row).select('id').maybeSingle())
     }
     if (error && /duration_seconds/i.test(error.message)) {
       setFeedback({ type: 'error', msg: 'Pra salvar a duração, rode o arquivo supabase-migration-duracao.sql no Supabase.' })
@@ -161,6 +165,8 @@ export default function AdminAdForm({ kind = 'anuncio' }) {
     }
 
     const nome = ehPagina ? 'Página' : 'Anúncio'
+    // Linha do tempo (Andamento > Alterações): só o cadastro novo entra sozinho
+    if (!isEdit) registrarMudanca({ produto: 'acervo', tipo: ehPagina ? 'pagina' : 'anuncio', o_que_mudou: `${nome} ${ehPagina ? 'cadastrada' : 'cadastrado'}: ${row.title}`, por_que: origem?.title ? `Coleção ${origem.title}` : '', ref: criado?.id, dados: { media_type: row.media_type, niches: row.niches, objectives: row.objectives }, quem: nomeDe(profile, session) })
     if (isEdit) {
       setFeedback({ type: 'success', msg: `${nome} ${ehPagina ? 'atualizada' : 'atualizado'}!` })
     } else if (stayForNext) {

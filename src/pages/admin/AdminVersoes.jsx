@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { acervoAdmin, SITE, UTM_META } from '../../lib/acervoAdminApi'
 import './AdminVersoes.css'
@@ -25,8 +26,6 @@ export default function AdminVersoes({ secao = 'tudo' }) {
   const [fb, setFb] = useState(null)
   const [config, setConfig] = useState({ pixel_id: '', clarity_id: '', capi: false })
   const [pixelFb, setPixelFb] = useState(null)
-  const [mudancas, setMudancas] = useState([])
-  const [novaMudanca, setNovaMudanca] = useState({ versao: '', o_que_mudou: '', por_que: '' })
   const [links, setLinks] = useState([])
 
   async function loadLinks() {
@@ -34,10 +33,9 @@ export default function AdminVersoes({ secao = 'tudo' }) {
     if (!l.error) setLinks(l.links || [])
   }
   async function load() {
-    const [v, c, m] = await Promise.all([
+    const [v, c] = await Promise.all([
       acervoAdmin(session, 'versoes.list'),
       acervoAdmin(session, 'config.get'),
-      acervoAdmin(session, 'mudancas.list'),
       loadLinks(),
     ])
     if (v.error) setErro(v.error)
@@ -46,7 +44,6 @@ export default function AdminVersoes({ secao = 'tudo' }) {
       const valor = (chave) => (c.config || []).find(x => x.chave === chave)?.valor || ''
       setConfig({ pixel_id: valor('pixel_id'), clarity_id: valor('clarity_id'), capi: Boolean(c.capi) })
     }
-    if (!m.error) setMudancas(m.mudancas || [])
   }
   useEffect(() => { if (session) Promise.resolve().then(load) }, [session]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,12 +68,6 @@ export default function AdminVersoes({ secao = 'tudo' }) {
     setPixelFb(erro ? { type: 'error', msg: erro } : { type: 'ok', msg: 'Salvo. A página passa a carregar o Pixel e o Clarity na próxima visita.' })
   }
 
-  async function addMudanca(e) {
-    e.preventDefault()
-    if (!novaMudanca.o_que_mudou.trim()) return
-    const out = await acervoAdmin(session, 'mudancas.add', novaMudanca)
-    if (!out.error) { setNovaMudanca({ versao: '', o_que_mudou: '', por_que: '' }); load() }
-  }
 
   const campo = (k) => ({ value: editando?.[k] ?? '', onChange: (e) => setEditando(v => ({ ...v, [k]: e.target.value })) })
 
@@ -178,32 +169,9 @@ export default function AdminVersoes({ secao = 'tudo' }) {
         </form>
       </section>
 
-      <section className="adm-card adm-versoes__bloco">
-        <div className="adm-card__header"><h2>Log de mudanças</h2></div>
-        <div className="adm-card__body">
-          <form className="adm-versoes__mudanca" onSubmit={addMudanca}>
-            <select className="adm-input" value={novaMudanca.versao} onChange={e => setNovaMudanca(m => ({ ...m, versao: e.target.value }))}>
-              <option value="">Página toda</option>
-              {(versoes || []).map(v => <option key={v.id} value={v.id}>Versão {v.id}</option>)}
-            </select>
-            <input className="adm-input" placeholder="O que mudou" value={novaMudanca.o_que_mudou} onChange={e => setNovaMudanca(m => ({ ...m, o_que_mudou: e.target.value }))} />
-            <input className="adm-input" placeholder="Por quê (opcional)" value={novaMudanca.por_que} onChange={e => setNovaMudanca(m => ({ ...m, por_que: e.target.value }))} />
-            <button type="submit" className="adm-btn adm-btn--secondary">Registrar</button>
-          </form>
-          {mudancas.length === 0 ? <p className="adm-versoes__nota">Nenhuma mudança registrada ainda. Toda alteração de página, preço ou checkout merece uma linha: é o que explica uma subida ou queda depois.</p> : (
-            <ul className="adm-versoes__log">
-              {mudancas.map(m => (
-                <li key={m.id}>
-                  <time>{fmtData(m.created_at)}</time>
-                  <span className="adm-versoes__log-versao">{m.versao ? `V${m.versao}` : 'Geral'}</span>
-                  <span><strong>{m.o_que_mudou}</strong>{m.por_que ? ` · ${m.por_que}` : ''}</span>
-                  <small>{m.quem}</small>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <p className="adm-versoes__nota adm-versoes__nota--alteracoes">
+        Mudança de preço, checkout, status e endereço de versão entra sozinha na linha do tempo do Acervo, em <Link to="/admin/produtos/acervo/andamento/alteracoes">Andamento › Alterações</Link>. É lá também que você registra campanha, decisão e observação.
+      </p>
       </>}
     </div>
   )

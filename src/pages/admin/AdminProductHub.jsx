@@ -52,7 +52,7 @@ export function AdminProductSection({ secao }) {
   if (itens.length > 1) {
     return (
       <>
-        <nav className="adm-hub__subnav" aria-label={secao === 'conteudo' ? 'Telas de conteúdo' : 'Configurações do produto'}>
+        <nav className="adm-hub__subnav" aria-label={secao === 'conteudo' ? 'Telas de conteúdo' : secao === 'andamento' ? 'Andamento do produto' : 'Configurações do produto'}>
           {itens.map(i => (
             <NavLink key={i.to} to={productPath(slug, secao, i.to)} className={({ isActive }) => `adm-hub__subtab ${isActive ? 'is-active' : ''}`}>
               {i.label}
@@ -78,7 +78,7 @@ export function AdminProductSectionIndex({ secao }) {
 
 const EM_BREVE = {
   metricas: { titulo: 'Métricas', texto: 'Visitas, vendas e conversão deste produto vão aparecer aqui, no mesmo formato do Acervo.' },
-  andamento: { titulo: 'Andamento', texto: 'A lista de tarefas e o que está acontecendo com este produto. Entra na próxima etapa, junto com os lembretes da Home.' },
+  andamento: { titulo: 'Andamento', texto: 'A lista de tarefas e a linha do tempo de alterações deste produto.' },
   configuracoes: { titulo: 'Configurações', texto: 'Este produto ainda não tem configurações próprias. As gerais (usuários, conexões, e-mails) ficam em Configurações, no menu.' },
   conteudo: { titulo: 'Conteúdo', texto: 'Este produto ainda não tem telas de conteúdo.' },
 }

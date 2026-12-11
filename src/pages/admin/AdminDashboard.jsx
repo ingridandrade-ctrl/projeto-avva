@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { adminApi, EVENT_LABELS } from '../../lib/adminApi'
+import { PRODUTO_LABEL, RESPONSAVEL_LABEL, TIPO_MUDANCA, hojeISO, fimDaSemana, fmtDia, fmtDataHora, prazoDe, ordenarTarefas } from '../../lib/andamento'
 import './AdminDashboard.css'
 
 const TZ = 'America/Sao_Paulo'
@@ -28,18 +29,28 @@ export default function AdminDashboard() {
   const [novas, setNovas] = useState(null)
   const [sugestoes, setSugestoes] = useState(null)
   const [alunas, setAlunas] = useState(null)
+  const [lembretes, setLembretes] = useState(null)
+  const [alteracoes, setAlteracoes] = useState(null)
+  const hoje = hojeISO()
 
   useEffect(() => {
     async function load() {
-      const [nov, sug] = await Promise.all([
+      const fim = fimDaSemana(hoje)
+      const [nov, sug, tar, mud] = await Promise.all([
         supabase.from('aplicacoes').select('id', { count: 'exact', head: true }).eq('status', 'nova'),
         supabase.from('sugestoes').select('id', { count: 'exact', head: true }).eq('lida', false),
+        // Lembretes: tarefas abertas com entrega até o fim desta semana (as atrasadas entram também)
+        supabase.from('tarefas').select('id, produto, titulo, responsavel, status, prioridade, entrega').neq('status', 'feito').not('entrega', 'is', null).lte('entrega', fim).order('entrega').limit(40),
+        supabase.from('acervo_mudancas').select('id, produto, tipo, o_que_mudou, origem, quem, created_at').order('created_at', { ascending: false }).limit(6),
       ])
       setNovas(nov.count || 0)
       setSugestoes(sug.error ? 0 : sug.count || 0)
+      // Sem a migração do Andamento, os blocos ficam vazios em vez de quebrar a Home
+      setLembretes(tar.error ? [] : ordenarTarefas(tar.data || []))
+      setAlteracoes(mud.error ? [] : (mud.data || []))
     }
     load()
-  }, [])
+  }, [hoje])
 
   // Números das alunas vêm do servidor (o navegador não enxerga outras contas)
   useEffect(() => {
@@ -64,6 +75,13 @@ export default function AdminDashboard() {
   if (sugestoes > 0) avisos.push({ to: '/admin/produtos/acervo/conteudo/sugestoes', tom: 'acervo', texto: `${sugestoes} ${sugestoes === 1 ? 'sugestão nova' : 'sugestões novas'} na caixinha do Acervo`, acao: 'Ver' })
   if (alunas?.stats.bloqueadas > 0) avisos.push({ to: '/admin/alunas?filtro=bloqueadas', tom: 'alerta', texto: `${alunas.stats.bloqueadas} ${alunas.stats.bloqueadas === 1 ? 'aluna bloqueada' : 'alunas bloqueadas'}`, acao: 'Ver' })
   const carregandoAvisos = novas === null || sugestoes === null
+
+  // Lembretes em três blocos: atrasadas, hoje, resto da semana
+  const grupos = lembretes ? [
+    { id: 'atrasada', titulo: 'Atrasadas', itens: lembretes.filter(t => prazoDe(t, hoje) === 'atrasada') },
+    { id: 'hoje', titulo: 'Hoje', itens: lembretes.filter(t => prazoDe(t, hoje) === 'hoje') },
+    { id: 'semana', titulo: 'Esta semana', itens: lembretes.filter(t => prazoDe(t, hoje) === 'semana') },
+  ].filter(g => g.itens.length) : []
 
   return (
     <div className="admin-dash">
@@ -165,14 +183,62 @@ export default function AdminDashboard() {
           </div>
           <span className="admin-dash__atalho-cta">Abrir →</span>
         </Link>
-        <div className="adm-card admin-dash__atalho admin-dash__atalho--breve">
-          <span className="admin-dash__atalho-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <Link to="/admin/produtos/acervo/andamento/tarefas" className="adm-card admin-dash__atalho">
+          <span className="admin-dash__atalho-icone admin-dash__atalho-icone--teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
           <div>
-            <h3>Lembretes</h3>
-            <p>O que está pra fazer em cada produto, com prazo. Entra junto com a aba Andamento.</p>
+            <h3>Tarefas</h3>
+            <p>A lista completa de cada produto, em Andamento.</p>
           </div>
-          <span className="admin-dash__breve">Em breve</span>
-        </div>
+          <span className="admin-dash__atalho-cta">Abrir →</span>
+        </Link>
+      </div>
+
+      <div className="admin-dash__duas">
+        <section className="adm-card admin-dash__lembretes" aria-labelledby="lembretes-titulo">
+          <div className="admin-dash__avisos-head">
+            <h2 id="lembretes-titulo">Lembretes</h2>
+            <span>{lembretes === null ? '…' : lembretes.length ? `${lembretes.length} ${lembretes.length === 1 ? 'tarefa' : 'tarefas'} até domingo` : 'Semana livre'}</span>
+          </div>
+          {lembretes !== null && lembretes.length === 0 && <p className="admin-dash__avisos-vazio">Nenhuma tarefa com prazo até o fim da semana. As tarefas de cada produto ficam em Andamento.</p>}
+          {grupos.map(g => (
+            <div key={g.id} className={`admin-dash__lemb-grupo admin-dash__lemb-grupo--${g.id}`}>
+              <h3>{g.titulo}</h3>
+              <ul>
+                {g.itens.slice(0, 6).map(t => (
+                  <li key={t.id}>
+                    <Link to={`/admin/produtos/${t.produto}/andamento/tarefas?tarefa=${t.id}`} className="admin-dash__lemb">
+                      <span className={`admin-dash__produto admin-dash__produto--${t.produto}`}>{PRODUTO_LABEL[t.produto] || t.produto}</span>
+                      <span className="admin-dash__lemb-titulo">{t.titulo}</span>
+                      <span className="admin-dash__lemb-meta">{t.responsavel ? `${RESPONSAVEL_LABEL[t.responsavel]} · ` : ''}{g.id === 'hoje' ? 'hoje' : fmtDia(t.entrega)}</span>
+                    </Link>
+                  </li>
+                ))}
+                {g.itens.length > 6 && <li className="admin-dash__lemb-mais">e mais {g.itens.length - 6}</li>}
+              </ul>
+            </div>
+          ))}
+        </section>
+
+        <section className="adm-card admin-dash__alteracoes" aria-labelledby="alteracoes-titulo">
+          <div className="admin-dash__avisos-head">
+            <h2 id="alteracoes-titulo">Últimas alterações</h2>
+            <Link to="/admin/produtos/acervo/andamento/alteracoes">Ver tudo →</Link>
+          </div>
+          {alteracoes !== null && alteracoes.length === 0 && <p className="admin-dash__avisos-vazio">Nada registrado ainda. Vendas, anúncios novos e mudanças de preço entram aqui sozinhos.</p>}
+          {alteracoes?.length > 0 && (
+            <ul>
+              {alteracoes.map(m => (
+                <li key={m.id}>
+                  <Link to={`/admin/produtos/${m.produto || 'acervo'}/andamento/alteracoes`} className="admin-dash__alt">
+                    <span className={`admin-dash__produto admin-dash__produto--${m.produto || 'acervo'}`}>{PRODUTO_LABEL[m.produto] || 'Acervo'}</span>
+                    <span className="admin-dash__alt-texto"><small>{TIPO_MUDANCA[m.tipo || ''] || m.tipo}</small>{m.o_que_mudou}</span>
+                    <time>{fmtDataHora(m.created_at)}</time>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       {alunas?.events?.length > 0 && (

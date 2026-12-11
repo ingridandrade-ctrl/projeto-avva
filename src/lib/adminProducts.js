@@ -1,6 +1,12 @@
 // Cada produto tem a própria casa no admin, sempre com as mesmas quatro abas:
-// Conteúdo (o que a aluna vê), Métricas, Andamento e Configurações.
+// Conteúdo (o que a aluna vê), Métricas, Andamento (tarefas e alterações) e Configurações.
 // As alunas não ficam dentro do produto: a lista é uma só, em /admin/alunas.
+// Andamento é igual em todo produto: as tarefas e a linha do tempo de alterações
+const ANDAMENTO = [
+  { to: 'tarefas', label: 'Tarefas' },
+  { to: 'alteracoes', label: 'Alterações' },
+]
+
 export const PRODUCTS = {
   acervo: {
     slug: 'acervo',
@@ -15,6 +21,7 @@ export const PRODUCTS = {
       { to: 'colecoes', label: 'Coleções e capas' },
       { to: 'sugestoes', label: 'Sugestões' },
     ],
+    andamento: ANDAMENTO,
     configuracoes: [
       { to: 'versoes', label: 'Versões da página' },
       { to: 'utm', label: 'Links com UTM' },
@@ -30,6 +37,7 @@ export const PRODUCTS = {
     conteudo: [
       { to: 'itens', label: 'Itens do Kit' },
     ],
+    andamento: ANDAMENTO,
     configuracoes: [],
   },
   mentoria: {
@@ -42,6 +50,7 @@ export const PRODUCTS = {
     conteudo: [
       { to: 'aplicacoes', label: 'Aplicações' },
     ],
+    andamento: ANDAMENTO,
     configuracoes: [],
   },
 }
