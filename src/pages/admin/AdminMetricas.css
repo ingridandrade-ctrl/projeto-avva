@@ -82,14 +82,27 @@
 .gf-seg--mini button { padding: 5px 12px; font-size: 0.82rem; }
 
 /* ── Funil ── */
-.mt__funil { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.mt__funil li { display: grid; grid-template-columns: 1fr 64px; grid-template-areas: "texto pct" "barra pct"; column-gap: 12px; align-items: center; animation: mtSobe 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(120ms + var(--i) * 70ms); }
-.mt__funil-texto { grid-area: texto; display: flex; justify-content: space-between; align-items: baseline; font-size: 0.92rem; color: var(--a-ink-2); }
-.mt__funil-texto strong { font-size: 1.05rem; font-weight: 600; color: var(--a-ink); font-variant-numeric: tabular-nums; }
-.mt__funil-barra { grid-area: barra; height: 14px; border-radius: 100px; background: var(--a-line-soft); overflow: hidden; margin-top: 6px; }
-.mt__funil-barra i { display: block; height: 100%; border-radius: 100px; background: linear-gradient(90deg, #1A6868, #3F9A93); transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.mt__funil li.is-fim .mt__funil-barra i { background: linear-gradient(90deg, #965E41, #C48A6B); }
-.mt__funil small { grid-area: pct; text-align: right; font-size: 0.82rem; font-weight: 600; color: var(--a-ink-3); font-variant-numeric: tabular-nums; align-self: end; padding-bottom: 1px; }
+.mt__funil { position: relative; }
+.mt__funil-forma { position: absolute; left: 31%; width: 32%; top: 0; height: calc(60px * 5); overflow: visible; pointer-events: none; }
+.mt__funil-forma polygon { animation: mtSobe 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(150ms + var(--i) * 80ms); transform-origin: center; }
+.mt__funil-passos { list-style: none; margin: 0; padding: 0; position: relative; }
+.mt__funil-passos li { display: grid; grid-template-columns: 31% 32% 37%; align-items: center; animation: mtSobe 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(120ms + var(--i) * 70ms); }
+.mt__funil-esq { grid-column: 1; padding-right: 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
+.mt__funil-esq span { font-size: 0.82rem; color: var(--a-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt__funil-esq strong { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.mt__funil-dir { grid-column: 3; padding-left: 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
+.mt__funil-dir b { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mt__funil-dir b small { font-weight: 400; color: var(--a-ink-3); font-size: 0.75rem; }
+.mt__ref { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--a-ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt__ref i { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; background: var(--a-line); }
+.mt__ref--acima i { background: var(--a-ok); }
+.mt__ref--faixa i { background: var(--a-teal); }
+.mt__ref--abaixo i { background: var(--a-accent); }
+.mt__ref--sem i { display: none; }
+.mt__funil-geral { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--a-bg); }
+.mt__funil-geral span { display: block; font-size: 0.8rem; color: var(--a-ink-3); }
+.mt__funil-geral strong { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mt__funil-geral .mt__ref { font-size: 0.8rem; }
 
 /* ── Versões ── */
 .mt__versoes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
@@ -210,6 +223,12 @@
   .gf-seg--mini .gf-seg__fundo { display: none; }
   .gf-seg--mini button.is-on { background: var(--a-surface); box-shadow: 0 1px 2px rgba(46, 33, 27, 0.08); }
   .mt__disp { grid-template-columns: 1fr; }
+  .mt__funil-forma { left: 36%; width: 26%; }
+  .mt__funil-passos li { grid-template-columns: 36% 26% 38%; }
+  .mt__funil-esq strong { font-size: 1rem; }
+  .mt__funil-dir b { font-size: 0.85rem; }
+  .mt__funil-dir b small { display: none; }
+  .mt__ref { font-size: 0.66rem; white-space: normal; }
   .mt__sinais { grid-template-columns: 1fr 1fr; }
   .mt__pedidos li { grid-template-columns: 36px 1fr auto; grid-template-areas: "av quem valor" "av origem status"; gap: 4px 12px; }
   .mt__avatar { grid-area: av; }

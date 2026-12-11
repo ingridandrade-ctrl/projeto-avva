@@ -115,7 +115,7 @@ export default function AdminMetricas() {
             {/* Funil visual */}
             <section className="mt__card mt__anim" style={{ '--i': 1 }}>
               <h2>Funil</h2>
-              <p className="mt__sub">De quem chegou a quem comprou. A porcentagem pequena é em relação ao passo anterior.</p>
+              <p className="mt__sub">De quem chegou a quem comprou, com a referência de mercado de cada passo.</p>
               <Funil r={r} />
             </section>
 
@@ -263,28 +263,76 @@ function Kpi({ n, rotulo, sub, delta, destaque }) {
   )
 }
 
+// Referências de mercado por passo. São faixas típicas, não meta: a maioria vem de
+// estudos de e-commerce e landing page em geral, com pouca pesquisa primária pra
+// infoproduto no Brasil. Fontes: Unbounce Conversion Benchmark Report 2024 (mediana
+// 6,6% em landing pages de todos os setores, 4,2% em e-commerce), Baymard Institute
+// 2025 (abandono médio de carrinho 70%), Leadpages (clique no CTA: 2 a 5% comum,
+// 10%+ é ótimo), HeroSpark e Trafius (página de vendas de infoproduto com tráfego
+// frio: 1,5% a 3%, 5% é excelente), Swetrix e Personizely (40 a 60% chegam à metade
+// de uma landing page).
+const REFERENCIAS = {
+  preco: { min: 40, max: 60, texto: 'mercado 40 a 60%', dica: 'Quantos chegam na metade de uma página de vendas' },
+  clique: { min: 5, max: 10, texto: 'mercado 5 a 10% dos visitantes', dica: 'Quantos visitantes clicam no botão de comprar' },
+  checkout: null,
+  compra: { min: 30, max: 50, texto: 'mercado 30 a 50%', dica: 'Quantos concluem o checkout; o abandono médio no e-commerce é de 70%' },
+  geral: { min: 1.5, max: 3, texto: '1,5 a 3% em tráfego frio · 5% é excelente', dica: 'Página de vendas de infoproduto' },
+}
+const situacao = (valor, ref) => (!ref || valor == null ? null : valor > ref.max ? 'acima' : valor < ref.min ? 'abaixo' : 'faixa')
+
 function Funil({ r }) {
-  const passos = [
-    { rotulo: 'Visitantes', n: r.visitantes },
-    { rotulo: 'Chegaram no preço', n: r.chegaram_no_preco },
-    { rotulo: 'Clicaram em comprar', n: r.clicaram_comprar },
-    { rotulo: 'Abriram o checkout', n: r.abriram_checkout || 0 },
-    { rotulo: 'Compraram', n: r.vendas },
-  ]
   const base = Math.max(1, r.visitantes)
+  const passos = [
+    { rotulo: 'Visitantes', n: r.visitantes, ref: null },
+    { rotulo: 'Chegaram no preço', n: r.chegaram_no_preco, ref: REFERENCIAS.preco },
+    { rotulo: 'Clicaram em comprar', n: r.clicaram_comprar, ref: REFERENCIAS.clique, sobreBase: true },
+    { rotulo: 'Abriram o checkout', n: r.abriram_checkout || 0, ref: REFERENCIAS.checkout },
+    { rotulo: 'Compraram', n: r.vendas, ref: REFERENCIAS.compra },
+  ]
+  // Largura de cada camada em relação aos visitantes, com um mínimo pra nunca sumir
+  const larg = passos.map(p => Math.max(10, (100 * p.n) / base))
+  const H = 60, W = 100
+  const geral = r.visitantes ? (100 * r.vendas) / r.visitantes : null
+  const sitGeral = situacao(geral, REFERENCIAS.geral)
+
   return (
-    <ol className="mt__funil">
-      {passos.map((p, i) => (
-        <li key={p.rotulo} style={{ '--i': i }} className={i === passos.length - 1 ? 'is-fim' : ''}>
-          <div className="mt__funil-texto">
-            <span>{p.rotulo}</span>
-            <strong>{inteiro(p.n)}</strong>
-          </div>
-          <div className="mt__funil-barra"><i style={{ width: `${Math.max(1.5, (100 * p.n) / base)}%` }} /></div>
-          <small>{i === 0 ? '100%' : pct(p.n, passos[i - 1].n)}</small>
-        </li>
-      ))}
-    </ol>
+    <div className="mt__funil">
+      <svg className="mt__funil-forma" viewBox={`0 0 ${W} ${H * passos.length}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="mtFunilTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1A6868" /><stop offset="1" stopColor="#3F9A93" /></linearGradient>
+          <linearGradient id="mtFunilAccent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#965E41" /><stop offset="1" stopColor="#C48A6B" /></linearGradient>
+        </defs>
+        {passos.map((p, i) => {
+          const topo = i === 0 ? larg[0] : larg[i - 1], baseL = larg[i]
+          const y = i * H, x1 = (W - topo) / 2, x2 = (W - baseL) / 2
+          const fim = i === passos.length - 1
+          return <polygon key={p.rotulo} points={`${x1},${y + 1} ${x1 + topo},${y + 1} ${x2 + baseL},${y + H - 1} ${x2},${y + H - 1}`} fill={fim ? 'url(#mtFunilAccent)' : 'url(#mtFunilTeal)'} opacity={fim ? 1 : 0.92 - i * 0.1} style={{ '--i': i }} />
+        })}
+      </svg>
+      <ol className="mt__funil-passos">
+        {passos.map((p, i) => {
+          const anterior = i === 0 ? null : passos[i - 1].n
+          const taxaPasso = i === 0 ? 100 : anterior ? (100 * p.n) / anterior : null
+          // O clique no botão é comparado com o mercado sobre os visitantes, não sobre quem chegou no preço
+          const taxaRef = p.sobreBase ? (r.visitantes ? (100 * p.n) / r.visitantes : null) : taxaPasso
+          const sit = situacao(taxaRef, p.ref)
+          return (
+            <li key={p.rotulo} style={{ '--i': i, height: H }}>
+              <div className="mt__funil-esq"><span>{p.rotulo}</span><strong>{inteiro(p.n)}</strong></div>
+              <div className="mt__funil-dir">
+                {i > 0 ? <b>{taxaPasso == null ? '—' : pct(p.n, anterior)}<small> do anterior</small></b> : <b>100%<small> a base</small></b>}
+                {p.ref ? <small className={`mt__ref mt__ref--${sit || 'sem'}`} title={p.ref.dica}><i />{p.ref.texto}</small> : i > 0 ? <small className="mt__ref mt__ref--sem">sem referência</small> : null}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <footer className="mt__funil-geral">
+        <div><span>Conversão geral</span><strong>{geral == null ? '—' : pct(r.vendas, r.visitantes)}</strong></div>
+        <small className={`mt__ref mt__ref--${sitGeral || 'sem'}`}><i />{REFERENCIAS.geral.texto}</small>
+      </footer>
+      <p className="mt__nota">Faixas típicas de mercado pra página de vendas de infoproduto e e-commerce (Unbounce 2024, Baymard 2025, Leadpages, HeroSpark). Servem de régua, não de meta: o seu histórico vale mais.</p>
+    </div>
   )
 }
 
