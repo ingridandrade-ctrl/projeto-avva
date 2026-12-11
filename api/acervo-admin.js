@@ -8,7 +8,7 @@
 //   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }   (linha do tempo; a tela nova é Andamento > Alterações)
 //   (versoes.save também registra sozinho na linha do tempo o que mudou de preço, checkout, status e endereço)
 //   links.list / links.add { link } / links.remove { id }  (links com UTM salvos, com visitas e vendas de cada um)
-//   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
+//   metricas       { de, ate }        números do período: resumo, período anterior, por dia, por versão, por origem, seções, vendas
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -72,13 +72,36 @@ async function salvarVersao(v, quem = '') {
 }
 
 // Busca tudo do período em poucas consultas e agrega aqui (volume pequeno)
+// Resumo enxuto do período anterior de mesmo tamanho, pra mostrar a variação
+async function resumoAnterior(ini, fim) {
+  const tam = new Date(fim).getTime() - new Date(ini).getTime()
+  const ini0 = new Date(new Date(ini).getTime() - tam).toISOString()
+  const [{ data: eventos }, { data: vendas }] = await Promise.all([
+    supabase.from('acervo_eventos').select('tipo, visitante').in('tipo', ['page_view', 'checkout_click']).gte('created_at', ini0).lt('created_at', ini).limit(50000),
+    supabase.from('acervo_vendas').select('valor, status, tipo_oferta').eq('status', 'paid').gte('criado_em', ini0).lt('criado_em', ini).limit(5000),
+  ])
+  const ev = eventos || [], vd = vendas || []
+  const principais = vd.filter(v => !v.tipo_oferta || v.tipo_oferta === 'main')
+  return {
+    visitas: ev.filter(e => e.tipo === 'page_view').length,
+    visitantes: new Set(ev.filter(e => e.tipo === 'page_view').map(e => e.visitante)).size,
+    clicaram_comprar: new Set(ev.filter(e => e.tipo === 'checkout_click').map(e => e.visitante)).size,
+    vendas: principais.length,
+    receita: vd.reduce((t, v) => t + (Number(v.valor) || 0), 0),
+  }
+}
+
+// Dia (America/Sao_Paulo) de um instante, pra agrupar por dia do jeito que a Ingrid vê
+const diaSP = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+
 async function metricas({ de, ate }) {
   const ini = de ? new Date(de).toISOString() : new Date(Date.now() - 30 * 864e5).toISOString()
   const fim = ate ? new Date(new Date(ate).getTime() + 864e5).toISOString() : new Date(Date.now() + 864e5).toISOString()
 
-  const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }] = await Promise.all([
+  const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }, anterior] = await Promise.all([
     supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, fbclid, fbc, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
     supabase.from('acervo_vendas').select('*').gte('criado_em', ini).lt('criado_em', fim).order('criado_em', { ascending: false }).limit(5000),
+    resumoAnterior(ini, fim).catch(() => null),
   ])
   if (e1 || e2) return { error: (e1 || e2).message }
 
@@ -205,9 +228,25 @@ async function metricas({ de, ate }) {
   const pendentes = vendas.filter(v => v.status === 'waiting_payment').length
   const reembolsos = vendas.filter(v => ['refunded', 'chargedback', 'refund_requested'].includes(v.status)).length
 
+  // Dia a dia: visitas, visitantes, vendas e receita, com os dias sem nada preenchidos com zero
+  const dias = {}
+  for (let t = new Date(ini).getTime(); t < new Date(fim).getTime(); t += 864e5) dias[diaSP(new Date(t).toISOString())] = { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+  for (const e of eventos) {
+    if (e.tipo !== 'page_view') continue
+    const d = dias[diaSP(e.created_at)] = dias[diaSP(e.created_at)] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+    d.visitas++; d.visitantes.add(e.visitante)
+  }
+  for (const v of pagas) {
+    const d = dias[diaSP(v.criado_em)] = dias[diaSP(v.criado_em)] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+    if (!ehBump(v)) d.vendas++
+    d.receita += Number(v.valor) || 0
+  }
+  const porDia = Object.entries(dias).sort(([a], [b]) => a.localeCompare(b)).map(([dia, d]) => ({ dia, visitas: d.visitas, visitantes: d.visitantes.size, vendas: d.vendas, receita: d.receita }))
+
   return {
     periodo: { de: ini, ate: fim },
     resumo: { ...resumo, espiadinhas, abandonos, pendentes, reembolsos, eventos: eventos.length },
+    anterior, porDia,
     porVersao, porOrigem, porDimensao, porDispositivo, leitura, vendas: lista,
   }
 }
