@@ -1,21 +1,9 @@
 // Pecinhas visuais das métricas: gráfico de área, barras, rosca, variação e controle segmentado.
 // Tudo SVG e CSS, sem biblioteca.
 import { useId } from 'react'
+import { caminho } from '../../lib/curva'
 
 const fmtPct = (n) => `${n > 0 ? '+' : ''}${Math.round(n)}%`
-
-// Curva suave (Catmull-Rom → Bézier) pelos pontos
-function caminho(pts) {
-  if (pts.length < 2) return ''
-  let d = `M ${pts[0][0]} ${pts[0][1]}`
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-    d += ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p2[0]} ${p2[1]}`
-  }
-  return d
-}
 
 // Área suave. valores: números; rotulos: texto de cada ponto (pra dica ao passar o mouse)
 export function Area({ valores, rotulos = [], altura = 120, cor = 'var(--a-teal)', formato = (v) => v, className = '' }) {
