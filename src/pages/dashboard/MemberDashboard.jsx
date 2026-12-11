@@ -38,7 +38,7 @@ export default function MemberDashboard() {
         supabase.from('ads').select('*').eq('active', true).order('created_at'),
         supabase.from('kit_items').select('id', { count: 'exact', head: true }),
       ])
-      setCollections(cols || [])
+      setCollections((cols || []).filter(c => !c.hidden))
       setAds(adsData || [])
       setKitCount(count || 0)
       setLoaded(true)

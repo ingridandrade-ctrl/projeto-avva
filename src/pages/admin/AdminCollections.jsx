@@ -325,6 +325,24 @@ export default function AdminCollections() {
     load()
   }
 
+  // Oculta da área das alunas sem apagar: a coleção some da página do Acervo
+  // e do link direto, e os anúncios continuam cadastrados como estão.
+  async function ocultar(col, on) {
+    setSaving(col.id)
+    setFeedback(f => ({ ...f, [col.id]: null }))
+    const { error } = await supabase.from('collections').update({ hidden: on }).eq('id', col.id)
+    setSaving(null)
+    if (error) {
+      const msg = /hidden|column/i.test(error.message)
+        ? 'Falta rodar o arquivo supabase-migration-colecao-oculta.sql no Supabase.'
+        : error.message
+      setFeedback(f => ({ ...f, [col.id]: { type: 'error', msg } }))
+      return
+    }
+    setFeedback(f => ({ ...f, [col.id]: { type: 'ok', msg: on ? 'Oculta. As alunas não veem mais essa coleção; os anúncios continuam cadastrados.' : 'Visível de novo pras alunas.' } }))
+    load()
+  }
+
   // Apaga a coleção. Os anúncios ligados a ela continuam no acervo, só
   // perdem o vínculo (a chave estrangeira não deixa apagar com anúncios presos).
   // As seis coleções por objetivo e o bônus são fixas e não têm esse botão.
@@ -444,7 +462,7 @@ export default function AdminCollections() {
             return (
               <div
                 key={col.id}
-                className={`adm-card admin-collection ${arrastando ? 'is-dragging' : ''} ${emCima ? 'is-dragover' : ''}`}
+                className={`adm-card admin-collection ${arrastando ? 'is-dragging' : ''} ${emCima ? 'is-dragover' : ''} ${col.hidden ? 'admin-collection--oculta' : ''}`}
                 draggable={grupo.arrastavel && dragId === col.id}
                 onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', col.id) }}
                 onDragOver={e => { if (grupo.arrastavel && dragId && grupo.itens.some(c => c.id === dragId)) { e.preventDefault(); setOverId(col.id) } }}
@@ -506,6 +524,7 @@ export default function AdminCollections() {
                   <div className="admin-collection__head">
                     <span className="adm-eyebrow">{kind}</span>
                     {col.featured && <span className="admin-collection__featured">★ Destaque da home</span>}
+                    {col.hidden && <span className="admin-collection__oculta">Oculta das alunas</span>}
                   </div>
 
                   <div className="admin-form__field">
@@ -562,6 +581,15 @@ export default function AdminCollections() {
                         {col.featured ? 'Tirar do destaque' : 'Destacar na home'}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn--secondary"
+                      disabled={saving === col.id}
+                      onClick={() => ocultar(col, !col.hidden)}
+                      title={col.hidden ? 'Volta a aparecer pras alunas' : 'Some da área das alunas, mas nada é apagado'}
+                    >
+                      {col.hidden ? 'Mostrar de novo' : 'Ocultar das alunas'}
+                    </button>
                     {!fixaDoCodigo && (
                       <button
                         type="button"
