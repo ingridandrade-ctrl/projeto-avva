@@ -8,6 +8,7 @@
 //   → { conexoes: [{ id, nome, status, resumo, detalhes }], checadoEm }
 //   status: ok | atencao | erro | nao_configurado
 import { createClient } from '@supabase/supabase-js'
+import { credenciais as credenciaisMetaAds, explicarErroMeta } from './meta-ads.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -136,6 +137,28 @@ async function meta() {
   }
 }
 
+async function metaAds() {
+  const { conta, token, tokenDe } = credenciaisMetaAds()
+  const detalhes = []
+  if (!token) return { status: 'nao_configurado', resumo: 'Sem token pra ler os anúncios (META_ADS_TOKEN). O dashboard de anúncios em Métricas fica vazio.', detalhes }
+  if (!conta) return { status: 'nao_configurado', resumo: 'Falta o número da conta de anúncios (META_AD_ACCOUNT_ID). O dashboard de anúncios em Métricas fica vazio.', detalhes }
+  detalhes.push(tokenDe === 'ads' ? 'Lendo com o token próprio de anúncios (META_ADS_TOKEN)' : 'Lendo com o token do Pixel (META_CAPI_TOKEN), que por acaso enxerga a conta')
+  try {
+    // Só leitura: confirma que o token enxerga a conta de anúncios
+    const r = await pedir(`https://graph.facebook.com/v21.0/act_${encodeURIComponent(conta)}?fields=id,name,currency,account_status&access_token=${encodeURIComponent(token)}`)
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok || body.error) {
+      const dica = tokenDe === 'pixel' ? ' Gere um token de anúncios (ads_read) e salve como META_ADS_TOKEN.' : ''
+      return { status: 'erro', resumo: explicarErroMeta(body) + dica, detalhes }
+    }
+    detalhes.push(`Conta ${body.name || conta} · moeda ${body.currency || '?'}`)
+    if (body.account_status && body.account_status !== 1) detalhes.push('A conta não está ativa na Meta (status ' + body.account_status + ')')
+    return { status: body.account_status === 1 || !body.account_status ? 'ok' : 'atencao', resumo: 'Meta Ads respondendo. O dashboard de anúncios em Métricas está ligado.', detalhes }
+  } catch (e) {
+    return { status: 'erro', resumo: e.name === 'AbortError' ? 'A Meta não respondeu a tempo.' : `Não consegui falar com a Meta: ${e.message}`, detalhes }
+  }
+}
+
 async function clarity() {
   const { data } = await supabase.from('acervo_config').select('valor').eq('chave', 'clarity_id').maybeSingle()
   if (!data?.valor) return { status: 'nao_configurado', resumo: 'Sem ID do Clarity. Opcional: mapa de calor e gravações da página de vendas.', detalhes: [] }
@@ -158,6 +181,7 @@ const CONEXOES = [
   { id: 'cakto_api', nome: 'Cakto · chave de API', check: caktoApi },
   { id: 'resend', nome: 'Resend (e-mails)', check: resend },
   { id: 'meta', nome: 'Meta · Pixel e API de Conversões', check: meta },
+  { id: 'meta_ads', nome: 'Meta Ads · leitura dos anúncios', check: metaAds },
   { id: 'clarity', nome: 'Microsoft Clarity', check: clarity },
   { id: 'mentoria', nome: 'Formulário da Mentoria', check: mentoria },
   { id: 'hotmart', nome: 'Hotmart · webhook', check: hotmart },

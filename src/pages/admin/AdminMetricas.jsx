@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { AdminEmBreve } from './AdminProductHub'
 import { acervoAdmin } from '../../lib/acervoAdminApi'
+import AdminAnuncios from './AdminAnuncios'
 import './AdminMetricas.css'
 
 const brl = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(n) || 0)
@@ -117,6 +118,8 @@ export default function AdminMetricas() {
               )}
             </div>
           </section>
+
+          <AdminAnuncios session={session} periodo={periodo} />
 
           <div className="adm-metricas__duas">
             <section className="adm-card adm-metricas__bloco">
