@@ -20,11 +20,12 @@ const AdminProductHub = lazy(() => import('./pages/admin/AdminProductHub'))
 const AdminProductIndex = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductIndex })))
 const AdminProductSection = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductSection })))
 const AdminProductSectionIndex = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductSectionIndex })))
-const AdminEmBreve = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminEmBreve })))
 const MoveTo = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.MoveTo })))
 const AdminAlunasAntigo = lazy(() => import('./pages/admin/AdminAlunas').then(m => ({ default: m.AdminAlunasAntigo })))
 const AdminProductMetricas = lazy(() => import('./pages/admin/AdminMetricas').then(m => ({ default: m.AdminProductMetricas })))
 const AdminConfiguracoes = lazy(() => import('./pages/admin/AdminConfiguracoes'))
+const AdminTarefas = lazy(() => import('./pages/admin/AdminTarefas'))
+const AdminAlteracoes = lazy(() => import('./pages/admin/AdminAlteracoes'))
 const AdminAdsList = lazy(() => import('./pages/admin/AdminAdsList'))
 const AdminAdForm = lazy(() => import('./pages/admin/AdminAdForm'))
 const AdminAdImport = lazy(() => import('./pages/admin/AdminAdImport'))
@@ -152,7 +153,11 @@ export default function App() {
                 </Route>
 
                 <Route path="metricas" element={<AdminProductMetricas />} />
-                <Route path="andamento" element={<AdminEmBreve secao="andamento" />} />
+                <Route path="andamento" element={<AdminProductSection secao="andamento" />}>
+                  <Route index element={<AdminProductSectionIndex secao="andamento" />} />
+                  <Route path="tarefas" element={<AdminTarefas />} />
+                  <Route path="alteracoes" element={<AdminAlteracoes />} />
+                </Route>
 
                 <Route path="configuracoes" element={<AdminProductSection secao="configuracoes" />}>
                   <Route index element={<AdminProductSectionIndex secao="configuracoes" />} />

@@ -5,7 +5,8 @@
 //   versoes.save   { versao }         cria ou atualiza uma versão
 //   config.get                        pixel_id, clarity_id e afins
 //   config.save    { chave, valor }   grava uma configuração
-//   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }
+//   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }   (linha do tempo; a tela nova é Andamento > Alterações)
+//   (versoes.save também registra sozinho na linha do tempo o que mudou de preço, checkout, status e endereço)
 //   links.list / links.add { link } / links.remove { id }  (links com UTM salvos, com visitas e vendas de cada um)
 //   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
 import { createClient } from '@supabase/supabase-js'
@@ -25,13 +26,48 @@ async function requireAdmin(req) {
 const CAMPOS_VERSAO = ['id', 'codigo', 'nome', 'rota', 'status', 'preco', 'preco_de', 'preco_nota', 'reforco', 'checkout_url', 'o_que_muda', 'inicio', 'fim']
 const CONFIG_PUBLICA = new Set(['pixel_id', 'clarity_id'])
 
-async function salvarVersao(v) {
+// O que muda numa versão e vale registrar na linha do tempo (Andamento > Alterações),
+// com o valor de antes e o de depois
+const RASTREADOS = [
+  { campo: 'preco', tipo: 'preco', rotulo: 'Preço' },
+  { campo: 'preco_de', tipo: 'preco', rotulo: 'Preço "de"' },
+  { campo: 'checkout_url', tipo: 'checkout', rotulo: 'Checkout' },
+  { campo: 'status', tipo: 'status', rotulo: 'Status' },
+  { campo: 'rota', tipo: 'versao', rotulo: 'Endereço' },
+]
+const STATUS_VERSAO = { ativa: 'ativa', pausada: 'pausada', rascunho: 'rascunho' }
+async function registrarMudancasDaVersao(antes, depois, quem) {
+  try {
+    const linhas = []
+    const base = { produto: 'acervo', origem: 'automatico', quem, versao: String(depois.id), ref: String(depois.id) }
+    if (!antes) {
+      linhas.push({ ...base, tipo: 'versao', o_que_mudou: `Versão ${depois.id} criada${depois.nome ? ` (${depois.nome})` : ''}`, por_que: depois.o_que_muda || '', depois: depois.preco || null })
+    } else {
+      for (const r of RASTREADOS) {
+        const a = antes[r.campo] ?? '', d = depois[r.campo] ?? ''
+        if (String(a) === String(d)) continue
+        const fmt = (x) => (r.campo === 'status' ? (STATUS_VERSAO[x] || x || '') : String(x || ''))
+        linhas.push({ ...base, tipo: r.tipo, o_que_mudou: `${r.rotulo} da versão ${depois.id}: ${fmt(a) || 'vazio'} → ${fmt(d) || 'vazio'}`, por_que: '', antes: fmt(a) || null, depois: fmt(d) || null })
+      }
+    }
+    if (!linhas.length) return
+    const { error } = await supabase.from('acervo_mudancas').insert(linhas)
+    if (error) console.error('linha do tempo (versão):', error.message)
+  } catch (e) {
+    console.error('linha do tempo (versão):', e?.message || e)
+  }
+}
+
+async function salvarVersao(v, quem = '') {
   const linha = {}
   for (const k of CAMPOS_VERSAO) if (k in v) linha[k] = v[k] === '' && (k === 'inicio' || k === 'fim') ? null : v[k]
   if (!linha.id || !linha.rota) return { error: 'Versão precisa de id e rota.' }
   linha.updated_at = new Date().toISOString()
+  const { data: antes } = await supabase.from('acervo_versoes').select('*').eq('id', linha.id).maybeSingle()
   const { data, error } = await supabase.from('acervo_versoes').upsert(linha, { onConflict: 'id' }).select().maybeSingle()
   if (error) return { error: error.message }
+  // Registro na linha do tempo por último: a versão já foi salva, e um erro aqui não volta pra tela
+  if (data) await registrarMudancasDaVersao(antes, data, quem)
   return { versao: data }
 }
 
@@ -211,7 +247,7 @@ export default async function handler(req, res) {
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ versoes: data })
     }
-    if (action === 'versoes.save') return res.status(200).json(await salvarVersao(body.versao || {}))
+    if (action === 'versoes.save') return res.status(200).json(await salvarVersao(body.versao || {}, admin.email || ''))
     if (action === 'config.get') {
       const { data } = await supabase.from('acervo_config').select('chave, valor, publico, updated_at')
       return res.status(200).json({ config: data || [], capi: Boolean(process.env.META_CAPI_TOKEN) })
@@ -231,7 +267,7 @@ export default async function handler(req, res) {
     if (action === 'mudancas.add') {
       const o_que_mudou = String(body.o_que_mudou || '').trim()
       if (!o_que_mudou) return res.status(400).json({ error: 'Diga o que mudou.' })
-      const { error } = await supabase.from('acervo_mudancas').insert({ versao: body.versao || null, o_que_mudou, por_que: String(body.por_que || ''), quem: admin.email || '' })
+      const { error } = await supabase.from('acervo_mudancas').insert({ versao: body.versao || null, o_que_mudou, por_que: String(body.por_que || ''), quem: admin.email || '', produto: 'acervo', origem: 'manual', tipo: String(body.tipo || '') })
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ ok: true })
     }
