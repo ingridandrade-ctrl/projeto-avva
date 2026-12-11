@@ -83,10 +83,10 @@
 
 /* ── Funil ── */
 .mt__funil { position: relative; }
-.mt__funil-forma { position: absolute; left: 31%; width: 32%; top: 0; height: calc(60px * 5); overflow: visible; pointer-events: none; }
+.mt__funil-forma { position: absolute; left: 34%; width: 28%; top: 0; height: calc(60px * 5); overflow: visible; pointer-events: none; }
 .mt__funil-forma polygon { animation: mtSobe 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(150ms + var(--i) * 80ms); transform-origin: center; }
 .mt__funil-passos { list-style: none; margin: 0; padding: 0; position: relative; }
-.mt__funil-passos li { display: grid; grid-template-columns: 31% 32% 37%; align-items: center; animation: mtSobe 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(120ms + var(--i) * 70ms); }
+.mt__funil-passos li { display: grid; grid-template-columns: 34% 28% 38%; align-items: center; animation: mtSobe 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(120ms + var(--i) * 70ms); }
 .mt__funil-esq { grid-column: 1; padding-right: 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
 .mt__funil-esq span { font-size: 0.82rem; color: var(--a-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt__funil-esq strong { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }

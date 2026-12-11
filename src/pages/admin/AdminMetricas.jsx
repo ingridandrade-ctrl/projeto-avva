@@ -273,7 +273,7 @@ function Kpi({ n, rotulo, sub, delta, destaque }) {
 // de uma landing page).
 const REFERENCIAS = {
   preco: { min: 40, max: 60, texto: 'mercado 40 a 60%', dica: 'Quantos chegam na metade de uma página de vendas' },
-  clique: { min: 5, max: 10, texto: 'mercado 5 a 10% dos visitantes', dica: 'Quantos visitantes clicam no botão de comprar' },
+  clique: { min: 5, max: 10, texto: 'mercado 5 a 10%', dica: 'Quantos visitantes clicam no botão de comprar (sobre todos os visitantes)' },
   checkout: null,
   compra: { min: 30, max: 50, texto: 'mercado 30 a 50%', dica: 'Quantos concluem o checkout; o abandono médio no e-commerce é de 70%' },
   geral: { min: 1.5, max: 3, texto: '1,5 a 3% em tráfego frio · 5% é excelente', dica: 'Página de vendas de infoproduto' },
