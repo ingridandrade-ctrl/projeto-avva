@@ -13,7 +13,10 @@ const fmtData = (d) => (d ? new Intl.DateTimeFormat('pt-BR', { day: '2-digit', m
 
 const VAZIA = { id: '', codigo: '', nome: '', rota: '', status: 'ativa', preco: 'R$ 87', preco_de: 'R$ 127', preco_nota: 'Preço de lançamento', reforco: '', checkout_url: '', o_que_muda: '', inicio: '', fim: '' }
 
-export default function AdminVersoes() {
+// secao: 'versoes' (versões, pixel e log), 'utm' (gerador e links salvos) ou 'tudo'
+export default function AdminVersoes({ secao = 'tudo' }) {
+  const mostraVersoes = secao !== 'utm'
+  const mostraUtm = secao !== 'versoes'
   const { session } = useAuth()
   const [versoes, setVersoes] = useState(null)
   const [erro, setErro] = useState(null)
@@ -82,20 +85,22 @@ export default function AdminVersoes() {
       <div className="adm-page-header">
         <div>
           <span className="adm-eyebrow">Acervo de Anúncios</span>
-          <h1>Versões da página</h1>
-          <p>Cada versão da página de vendas, com preço, checkout e status. O que você muda aqui vale na hora, sem publicar.</p>
+          <h1>{mostraVersoes ? 'Versões da página' : 'Links com UTM'}</h1>
+          <p>{mostraVersoes ? 'Cada versão da página de vendas, com preço, checkout e status. O que você muda aqui vale na hora, sem publicar.' : 'Monte o link de cada post, story ou anúncio e salve na lista. É assim que as métricas sabem de onde cada visita e cada venda veio.'}</p>
         </div>
+        {mostraVersoes && (
         <div className="adm-page-header__actions">
           <button type="button" className="adm-btn adm-btn--primary" onClick={() => { setFb(null); setEditando({ ...VAZIA, id: String((versoes?.length || 0) + 1), rota: `/acervo-de-anuncios-${(versoes?.length || 0) + 1}`, codigo: `T${String(versoes?.length || 0).padStart(2, '0')}` }) }}>
             Nova versão
           </button>
         </div>
+        )}
       </div>
 
       {erro && <div className="adm-card adm-versoes__erro">{erro}</div>}
       {fb && <div className={`adm-versoes__fb adm-versoes__fb--${fb.type}`}>{fb.msg}</div>}
 
-      {editando && (
+      {mostraVersoes && editando && (
         <form className="adm-card adm-versoes__form" onSubmit={salvar}>
           <div className="adm-card__header"><h2>{versoes?.some(v => v.id === editando.id) ? `Editar versão ${editando.id}` : 'Nova versão'}</h2></div>
           <div className="adm-card__body adm-versoes__grid">
@@ -120,7 +125,7 @@ export default function AdminVersoes() {
         </form>
       )}
 
-      {versoes === null ? <div className="adm-empty">Carregando…</div> : (
+      {mostraVersoes && (versoes === null ? <div className="adm-empty">Carregando…</div> : (
         <div className="adm-versoes__lista">
           {versoes.map(v => (
             <article key={v.id} className={`adm-card adm-versoes__item is-${v.status}`}>
@@ -150,11 +155,12 @@ export default function AdminVersoes() {
             </article>
           ))}
         </div>
-      )}
+      ))}
 
-      <LinksUtm versoes={versoes || []} onSalvar={async (link) => { const out = await acervoAdmin(session, 'links.add', { link }); if (!out.error) loadLinks(); return out }} />
-      <LinksSalvos links={links} onApagar={async (id) => { await acervoAdmin(session, 'links.remove', { id }); loadLinks() }} />
+      {mostraUtm && <LinksUtm versoes={versoes || []} onSalvar={async (link) => { const out = await acervoAdmin(session, 'links.add', { link }); if (!out.error) loadLinks(); return out }} />}
+      {mostraUtm && <LinksSalvos links={links} onApagar={async (id) => { await acervoAdmin(session, 'links.remove', { id }); loadLinks() }} />}
 
+      {mostraVersoes && <>
       <section className="adm-card adm-versoes__bloco">
         <div className="adm-card__header"><h2>Pixel da Meta e Clarity</h2></div>
         <form className="adm-card__body adm-versoes__pixel" onSubmit={salvarPixel}>
@@ -198,6 +204,7 @@ export default function AdminVersoes() {
           )}
         </div>
       </section>
+      </>}
     </div>
   )
 }

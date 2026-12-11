@@ -12,7 +12,7 @@ export default function AdminAdForm({ kind = 'anuncio' }) {
   const navigate = useNavigate()
   const isEdit = Boolean(id)
   const ehPagina = kind === 'pagina'
-  const base = ehPagina ? '/admin/produtos/acervo/paginas' : '/admin/produtos/acervo/anuncios'
+  const base = ehPagina ? '/admin/produtos/acervo/conteudo/paginas' : '/admin/produtos/acervo/conteudo/anuncios'
 
   const [collections, setCollections] = useState([])
   const [saving, setSaving] = useState(false)
@@ -243,7 +243,7 @@ export default function AdminAdForm({ kind = 'anuncio' }) {
                 {atualizando ? 'Atualizando…' : 'Atualizar lista'}
               </button>
               {' · '}
-              <Link to="/admin/produtos/acervo/colecoes" target="_blank">Criar coleção</Link>
+              <Link to="/admin/produtos/acervo/conteudo/colecoes" target="_blank">Criar coleção</Link>
             </small>
           </div>}
 

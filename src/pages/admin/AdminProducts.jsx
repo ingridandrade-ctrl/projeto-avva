@@ -6,15 +6,18 @@ import './AdminProducts.css'
 export default function AdminProducts() {
   const [adsCount, setAdsCount] = useState(null)
   const [kitCount, setKitCount] = useState(null)
+  const [aplicacoesCount, setAplicacoesCount] = useState(null)
 
   useEffect(() => {
     async function load() {
-      const [{ count: ads }, { count: kit }] = await Promise.all([
+      const [{ count: ads }, { count: kit }, { count: apl }] = await Promise.all([
         supabase.from('ads').select('id', { count: 'exact', head: true }),
         supabase.from('kit_items').select('id', { count: 'exact', head: true }),
+        supabase.from('aplicacoes').select('id', { count: 'exact', head: true }),
       ])
       setAdsCount(ads || 0)
       setKitCount(kit || 0)
+      setAplicacoesCount(apl || 0)
     }
     load()
   }, [])
@@ -42,6 +45,17 @@ export default function AdminProducts() {
       action: 'Abrir produto',
       gradient: 'linear-gradient(135deg, #965E41 0%, #C98A5E 55%, #D4B99A 100%)',
     },
+    {
+      id: 'mentoria',
+      title: 'Mentoria',
+      type: 'Aplicação',
+      description: 'Quem se aplicou pelo formulário, com status, notas e o histórico de cada conversa.',
+      count: aplicacoesCount,
+      countLabel: 'aplicações',
+      link: '/admin/produtos/mentoria',
+      action: 'Abrir produto',
+      gradient: 'linear-gradient(135deg, #0C4747 0%, #1A6868 55%, #3F7A66 100%)',
+    },
   ]
 
   return (
@@ -50,7 +64,7 @@ export default function AdminProducts() {
         <div>
           <span className="adm-eyebrow">Produtos</span>
           <h1>Todos os produtos</h1>
-          <p>Entre num produto pra ver as alunas dele, o conteúdo e as capas.</p>
+          <p>Cada produto tem conteúdo, métricas, andamento e configurações. As alunas ficam numa lista só, no menu.</p>
         </div>
       </div>
 

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { AdminEmBreve } from './AdminProductHub'
 import { acervoAdmin } from '../../lib/acervoAdminApi'
 import './AdminMetricas.css'
 
@@ -209,4 +211,10 @@ function Card({ n, rotulo, sub, destaque }) {
       {sub && <small>{sub}</small>}
     </div>
   )
+}
+
+// Aba Métricas do produto: por enquanto só o Acervo tem números; os outros avisam que vem
+export function AdminProductMetricas() {
+  const { slug } = useParams()
+  return slug === 'acervo' ? <AdminMetricas /> : <AdminEmBreve secao="metricas" />
 }

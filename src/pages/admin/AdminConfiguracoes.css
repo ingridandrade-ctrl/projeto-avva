@@ -1,0 +1,53 @@
+.adm-config__bloco { margin-bottom: 22px; }
+.adm-config__nota, .adm-config__breve { font-size: 0.88rem; color: var(--a-ink-3); }
+.adm-config__breve {
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--a-teal-soft);
+  color: var(--a-teal);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.adm-config__erro { padding: 16px 24px; color: var(--a-danger); margin: 0; }
+
+.adm-config__users { list-style: none; margin: 0; padding: 0; }
+.adm-config__users li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--a-line-soft);
+}
+.adm-config__users li:last-child { border-bottom: none; }
+.adm-config__avatar {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--a-accent);
+  color: #fff;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.adm-config__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.adm-config__who strong { font-weight: 600; }
+.adm-config__who span { font-size: 0.92rem; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; }
+.adm-config__tag {
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--a-accent-soft);
+  color: var(--a-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.adm-config__desde { font-size: 0.88rem; color: var(--a-ink-3); white-space: nowrap; }
+
+.adm-config__proximas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.adm-config__bloco--breve { margin: 0; }
+.adm-config__bloco--breve p { margin: 0; padding: 18px 24px; color: var(--a-ink-2); font-size: 0.98rem; }
+
+@media (max-width: 640px) {
+  .adm-config__users li { flex-wrap: wrap; }
+  .adm-config__desde { width: 100%; padding-left: 52px; }
+}

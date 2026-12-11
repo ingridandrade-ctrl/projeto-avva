@@ -12,7 +12,7 @@ import './AdminAdImport.css'
 export default function AdminAdImport({ kind = 'anuncio' }) {
   const navigate = useNavigate()
   const ehPagina = kind === 'pagina'
-  const base = ehPagina ? '/admin/produtos/acervo/paginas' : '/admin/produtos/acervo/anuncios'
+  const base = ehPagina ? '/admin/produtos/acervo/conteudo/paginas' : '/admin/produtos/acervo/conteudo/anuncios'
   const exemplo = ehPagina ? FORMATO_EXEMPLO_PAGINA : FORMATO_EXEMPLO
   const um = ehPagina ? 'página' : 'anúncio'
   const varios = ehPagina ? 'páginas' : 'anúncios'

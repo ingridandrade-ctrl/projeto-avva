@@ -74,3 +74,75 @@
   .adm-hub__visual { width: 64px; height: 64px; border-radius: 14px; }
   .adm-hub__text h1 { font-size: 1.5rem; }
 }
+
+/* ── Abas do produto ── */
+.adm-hub__tabs {
+  display: flex;
+  gap: 4px;
+  margin: -8px 0 26px;
+  border-bottom: 1px solid var(--a-line);
+}
+
+.adm-hub__tab {
+  padding: 12px 18px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--a-ink-3);
+  text-decoration: none;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.adm-hub__tab:hover { color: var(--a-ink); }
+
+.adm-hub__tab.is-active {
+  color: var(--a-accent);
+  border-bottom-color: var(--a-accent);
+}
+
+/* Telas dentro de Conteúdo / Configurações */
+.adm-hub__subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.adm-hub__subtab {
+  padding: 8px 16px;
+  border: 1px solid var(--a-line);
+  border-radius: 100px;
+  background: var(--a-surface);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--a-ink-2);
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.adm-hub__subtab:hover { border-color: var(--a-accent); color: var(--a-ink); }
+
+.adm-hub__subtab.is-active {
+  background: var(--a-accent-soft);
+  border-color: var(--a-accent);
+  color: var(--a-accent);
+}
+
+.adm-hub__embreve {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  background: var(--a-teal-soft);
+  color: var(--a-teal);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .adm-hub__tabs { overflow-x: auto; }
+  .adm-hub__tab { padding: 10px 14px; white-space: nowrap; }
+}

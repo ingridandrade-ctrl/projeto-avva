@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { PRODUCTS } from '../../lib/adminProducts'
+import { PRODUCTS, PRODUCT_TABS, productPath } from '../../lib/adminProducts'
 import { useAuth } from '../../hooks/useAuth'
 import './AdminLayout.css'
 
@@ -11,6 +11,9 @@ const ICONS = {
   colecoes: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>,
   kit: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>,
   mentoria: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  alunas: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+  config: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+  chevron: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
   site: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
   sair: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
 }
@@ -40,60 +43,65 @@ export default function AdminLayout() {
         </div>
 
         <nav className="adm-side__nav" id="adm-nav">
+          {/* Menu geral: Home, Produtos, Alunas e Configurações. O que é de um produto fica dentro dele. */}
           <div className="adm-side__group">
-            <span className="adm-side__group-label">Geral</span>
             <NavLink to="/admin" end className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>
               {ICONS.painel}
-              <span>Painel</span>
+              <span>Home</span>
             </NavLink>
-          </div>
 
-          {/* Produtos: cada um abre as próprias seções embaixo, como subcategorias */}
-          <div className="adm-side__group">
-            <span className="adm-side__group-label">Produtos</span>
             <NavLink to="/admin/produtos" end className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>
               {ICONS.produtos}
-              <span>Todos os produtos</span>
+              <span>Produtos</span>
             </NavLink>
-            {Object.values(PRODUCTS).map(product => {
-              const base = `/admin/produtos/${product.slug}`
-              const inside = pathname.startsWith(base) || (product.slug === 'acervo' && pathname.startsWith('/admin/ads'))
-              const isOpen = open[product.slug] ?? inside
-              return (
-                <div key={product.slug} className={`adm-side__product ${isOpen ? 'is-open' : ''}`}>
-                  <button
-                    type="button"
-                    className={`adm-side__link adm-side__product-btn ${inside ? 'is-inside' : ''}`}
-                    onClick={() => setOpen(o => ({ ...o, [product.slug]: !isOpen }))}
-                    aria-expanded={isOpen}
-                  >
-                    <span className="adm-side__dot" style={{ background: product.gradient }} />
-                    <span>{product.title}</span>
-                    <i className="adm-side__chevron">{ICONS.chevron}</i>
-                  </button>
-                  {isOpen && (
-                    <div className="adm-side__sub">
-                      {product.tabs.map(t => (
-                        <NavLink
-                          key={t.to}
-                          to={`${base}/${t.to}`}
-                          className={({ isActive }) => `adm-side__sublink ${isActive ? 'is-active' : ''}`}
-                        >
-                          {t.label}
-                        </NavLink>
-                      ))}
+            <div className="adm-side__sub adm-side__sub--produtos">
+              {Object.values(PRODUCTS).map(product => {
+                const base = productPath(product.slug)
+                const inside = pathname.startsWith(base)
+                const isOpen = open[product.slug] ?? inside
+                return (
+                  <div key={product.slug} className={`adm-side__product ${isOpen ? 'is-open' : ''}`}>
+                    <div className={`adm-side__sublink adm-side__product-row ${inside ? 'is-active' : ''}`}>
+                      <NavLink to={base} className="adm-side__product-link">
+                        <span className="adm-side__dot" style={{ background: product.gradient }} />
+                        <span>{product.title}</span>
+                      </NavLink>
+                      <button
+                        type="button"
+                        className="adm-side__chevron"
+                        onClick={() => setOpen(o => ({ ...o, [product.slug]: !isOpen }))}
+                        aria-expanded={isOpen}
+                        aria-label={isOpen ? `Fechar ${product.title}` : `Abrir ${product.title}`}
+                      >
+                        {ICONS.chevron}
+                      </button>
                     </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+                    {isOpen && (
+                      <div className="adm-side__sub">
+                        {PRODUCT_TABS.map(t => (
+                          <NavLink
+                            key={t.to}
+                            to={productPath(product.slug, t.to)}
+                            className={({ isActive }) => `adm-side__sublink ${isActive ? 'is-active' : ''}`}
+                          >
+                            {t.label}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
 
-          <div className="adm-side__group">
-            <span className="adm-side__group-label">Mentoria</span>
-            <NavLink to="/admin/mentoria" className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>
-              {ICONS.mentoria}
-              <span>Aplicações</span>
+            <NavLink to="/admin/alunas" className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>
+              {ICONS.alunas}
+              <span>Alunas</span>
+            </NavLink>
+
+            <NavLink to="/admin/configuracoes" className={({ isActive }) => `adm-side__link ${isActive ? 'is-active' : ''}`}>
+              {ICONS.config}
+              <span>Configurações</span>
             </NavLink>
           </div>
         </nav>

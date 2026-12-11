@@ -18,6 +18,13 @@ const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
 const AdminAlunas = lazy(() => import('./pages/admin/AdminAlunas'))
 const AdminProductHub = lazy(() => import('./pages/admin/AdminProductHub'))
 const AdminProductIndex = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductIndex })))
+const AdminProductSection = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductSection })))
+const AdminProductSectionIndex = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminProductSectionIndex })))
+const AdminEmBreve = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.AdminEmBreve })))
+const MoveTo = lazy(() => import('./pages/admin/AdminProductHub').then(m => ({ default: m.MoveTo })))
+const AdminAlunasAntigo = lazy(() => import('./pages/admin/AdminAlunas').then(m => ({ default: m.AdminAlunasAntigo })))
+const AdminProductMetricas = lazy(() => import('./pages/admin/AdminMetricas').then(m => ({ default: m.AdminProductMetricas })))
+const AdminConfiguracoes = lazy(() => import('./pages/admin/AdminConfiguracoes'))
 const AdminAdsList = lazy(() => import('./pages/admin/AdminAdsList'))
 const AdminAdForm = lazy(() => import('./pages/admin/AdminAdForm'))
 const AdminAdImport = lazy(() => import('./pages/admin/AdminAdImport'))
@@ -33,7 +40,6 @@ const FavoritesPage = lazy(() => import('./pages/favorites/FavoritesPage'))
 const AdminCollections = lazy(() => import('./pages/admin/AdminCollections'))
 const AdminSugestoes = lazy(() => import('./pages/admin/AdminSugestoes'))
 const AdminVersoes = lazy(() => import('./pages/admin/AdminVersoes'))
-const AdminMetricas = lazy(() => import('./pages/admin/AdminMetricas'))
 const FormIngrid = lazy(() => import('./pages/FormIngrid'))
 const Confirmacao = lazy(() => import('./pages/Confirmacao'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -121,33 +127,55 @@ export default function App() {
             >
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/produtos" element={<AdminProducts />} />
+              <Route path="/admin/alunas" element={<AdminAlunas />} />
+              <Route path="/admin/configuracoes" element={<AdminConfiguracoes />} />
 
-              {/* Cada produto tem a própria casa: alunas, conteúdo e capas */}
+              {/* Cada produto tem a própria casa, com as mesmas quatro abas:
+                  Conteúdo (o que a aluna vê), Métricas, Andamento e Configurações */}
               <Route path="/admin/produtos/:slug" element={<AdminProductHub />}>
                 <Route index element={<AdminProductIndex />} />
-                <Route path="alunas" element={<AdminAlunas />} />
-                <Route path="anuncios" element={<AdminAdsList />} />
-                <Route path="anuncios/novo" element={<AdminAdForm />} />
-                <Route path="anuncios/importar" element={<AdminAdImport />} />
-                <Route path="anuncios/:id/editar" element={<AdminAdForm />} />
-                <Route path="paginas" element={<AdminAdsList kind="pagina" />} />
-                <Route path="paginas/novo" element={<AdminAdForm kind="pagina" />} />
-                <Route path="paginas/importar" element={<AdminAdImport kind="pagina" />} />
-                <Route path="paginas/:id/editar" element={<AdminAdForm kind="pagina" />} />
-                <Route path="colecoes" element={<AdminCollections />} />
-                <Route path="sugestoes" element={<AdminSugestoes />} />
-                <Route path="versoes" element={<AdminVersoes />} />
-                <Route path="metricas" element={<AdminMetricas />} />
-                <Route path="itens" element={<AdminKit />} />
+
+                <Route path="conteudo" element={<AdminProductSection secao="conteudo" />}>
+                  <Route index element={<AdminProductSectionIndex secao="conteudo" />} />
+                  <Route path="anuncios" element={<AdminAdsList />} />
+                  <Route path="anuncios/novo" element={<AdminAdForm />} />
+                  <Route path="anuncios/importar" element={<AdminAdImport />} />
+                  <Route path="anuncios/:id/editar" element={<AdminAdForm />} />
+                  <Route path="paginas" element={<AdminAdsList kind="pagina" />} />
+                  <Route path="paginas/novo" element={<AdminAdForm kind="pagina" />} />
+                  <Route path="paginas/importar" element={<AdminAdImport kind="pagina" />} />
+                  <Route path="paginas/:id/editar" element={<AdminAdForm kind="pagina" />} />
+                  <Route path="colecoes" element={<AdminCollections />} />
+                  <Route path="sugestoes" element={<AdminSugestoes />} />
+                  <Route path="itens" element={<AdminKit />} />
+                  <Route path="aplicacoes" element={<Dashboard embedded />} />
+                </Route>
+
+                <Route path="metricas" element={<AdminProductMetricas />} />
+                <Route path="andamento" element={<AdminEmBreve secao="andamento" />} />
+
+                <Route path="configuracoes" element={<AdminProductSection secao="configuracoes" />}>
+                  <Route index element={<AdminProductSectionIndex secao="configuracoes" />} />
+                  <Route path="versoes" element={<AdminVersoes secao="versoes" />} />
+                  <Route path="utm" element={<AdminVersoes secao="utm" />} />
+                </Route>
+
+                {/* Endereços antigos dentro do produto */}
+                <Route path="alunas" element={<AdminAlunasAntigo />} />
+                <Route path="anuncios/*" element={<MoveTo to="conteudo/anuncios" />} />
+                <Route path="paginas/*" element={<MoveTo to="conteudo/paginas" />} />
+                <Route path="colecoes" element={<MoveTo to="conteudo/colecoes" />} />
+                <Route path="sugestoes" element={<MoveTo to="conteudo/sugestoes" />} />
+                <Route path="itens" element={<MoveTo to="conteudo/itens" />} />
+                <Route path="versoes" element={<MoveTo to="configuracoes/versoes" />} />
               </Route>
 
               {/* Endereços antigos */}
-              <Route path="/admin/alunas" element={<Navigate to="/admin/produtos/acervo/alunas" replace />} />
-              <Route path="/admin/ads" element={<Navigate to="/admin/produtos/acervo/anuncios" replace />} />
-              <Route path="/admin/ads/new" element={<Navigate to="/admin/produtos/acervo/anuncios/novo" replace />} />
-              <Route path="/admin/colecoes" element={<Navigate to="/admin/produtos/acervo/colecoes" replace />} />
-              <Route path="/admin/kit" element={<Navigate to="/admin/produtos/kit/itens" replace />} />
-              <Route path="/admin/mentoria" element={<Dashboard embedded />} />
+              <Route path="/admin/ads" element={<Navigate to="/admin/produtos/acervo/conteudo/anuncios" replace />} />
+              <Route path="/admin/ads/new" element={<Navigate to="/admin/produtos/acervo/conteudo/anuncios/novo" replace />} />
+              <Route path="/admin/colecoes" element={<Navigate to="/admin/produtos/acervo/conteudo/colecoes" replace />} />
+              <Route path="/admin/kit" element={<Navigate to="/admin/produtos/kit/conteudo/itens" replace />} />
+              <Route path="/admin/mentoria" element={<Navigate to="/admin/produtos/mentoria/conteudo/aplicacoes" replace />} />
             </Route>
 
             {/* Raiz: página inicial do AVVA Hub (área de alunas, mentoria e suporte) */}
