@@ -532,6 +532,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
     reforco: versao.reforco, checkoutUrl: versao.checkout_url || undefined,
   } : {}
   const oferta = { ...OFERTA, ...ofertaProp, ...Object.fromEntries(Object.entries(doAdmin).filter(([, v]) => v != null && v !== '')), variante }
+  const semFotos = variante === '2'
   oferta.checkoutUrl = linkCheckout(oferta.checkoutUrl, variante)
 
   useEffect(() => {
@@ -1013,16 +1014,19 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       {/* ── Quem faz o acervo ── */}
       <section className="lp-section lp-quem" id="quem" data-secao="quem-faz">
         <i className="lp-ondas lp-ondas--quem" aria-hidden="true" />
-        <div className="lp-container lp-quem__grid">
-          <Reveal className="lp-quem__colagem" aria-hidden="true">
-            {QUEM_FOTOS.map((f, i) => (
-              <figure key={f.src} className={`lp-quem__foto lp-quem__foto--${i + 1}`}>
-                <img src={f.src} alt={f.alt} loading="lazy" onError={e => { e.currentTarget.parentElement.classList.add('is-vazia') }} />
-                <figcaption>{f.alt}</figcaption>
-              </figure>
-            ))}
-          </Reveal>
-          <Reveal className="lp-quem__texto" delay={100}>
+        <div className={`lp-container lp-quem__grid ${semFotos ? 'lp-quem__grid--so-texto' : ''}`}>
+          {/* Na versão 2 (anúncios) a seção vai só com o texto, sem a colagem de fotos */}
+          {!semFotos && (
+            <Reveal className="lp-quem__colagem" aria-hidden="true">
+              {QUEM_FOTOS.map((f, i) => (
+                <figure key={f.src} className={`lp-quem__foto lp-quem__foto--${i + 1}`}>
+                  <img src={f.src} alt={f.alt} loading="lazy" onError={e => { e.currentTarget.parentElement.classList.add('is-vazia') }} />
+                  <figcaption>{f.alt}</figcaption>
+                </figure>
+              ))}
+            </Reveal>
+          )}
+          <Reveal className="lp-quem__texto" delay={semFotos ? 0 : 100}>
             <span className="lp-pill">Quem faz o acervo</span>
             <h2 className="lp-titulo lp-titulo--grande lp-quem__nomes">Flora Tavares <em>&amp;</em> Ingrid Andrade</h2>
             <p className="lp-quem__lead">
