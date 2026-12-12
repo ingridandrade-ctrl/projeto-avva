@@ -416,6 +416,7 @@
 .lp-quem__foto--2 { width: 44%; right: 2%; top: 5%; transform: rotate(4deg); z-index: 1; }
 .lp-quem__foto--3 { width: 42%; right: 0; bottom: 3%; transform: rotate(-3deg); z-index: 3; }
 .lp-quem__foto--4 { width: 50%; left: 3%; bottom: 0; transform: rotate(3deg); z-index: 4; }
+.lp-quem__grid--so-texto { max-width: 720px; }
 .lp-quem__texto { text-align: center; }
 .lp-quem__texto p { text-align: left; }
 .lp-quem__texto h2 { margin-top: var(--s-3); }
@@ -544,6 +545,7 @@
   .lp-incluso { grid-template-columns: 1fr 1fr; column-gap: 24px; }
 
   .lp-quem__grid { grid-template-columns: 0.95fr 1.05fr; gap: 64px; align-items: center; }
+  .lp-quem__grid--so-texto { grid-template-columns: 1fr; }
   .lp-quem__colagem { width: 100%; max-width: 480px; }
 
   .lp-cenarios__grid { grid-template-columns: 1fr 1fr; gap: 20px; max-width: 800px; margin-inline: auto; align-items: start; }
