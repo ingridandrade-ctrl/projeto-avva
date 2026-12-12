@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { adminApi, EVENT_LABELS } from '../../lib/adminApi'
 import './AdminAlunas.css'
@@ -23,14 +23,22 @@ const FILTROS = [
   { value: 'manual', label: 'Liberadas na mão' },
 ]
 
-export default function AdminAlunas() {
+// Endereço antigo (/admin/produtos/acervo/alunas, /admin/produtos/kit/alunas): a lista agora é uma só
+export function AdminAlunasAntigo() {
   const { slug } = useParams()
-  const isKit = slug === 'kit'
+  return <Navigate to={slug === 'kit' ? '/admin/alunas?filtro=kit' : '/admin/alunas'} replace />
+}
+
+// Lista única de alunas, de todos os produtos. Quem administra o Hub não aparece aqui
+// (fica em Configurações › Usuários); o que cada aluna tem aparece como etiqueta.
+export default function AdminAlunas() {
   const { session } = useAuth()
+  const [params, setParams] = useSearchParams()
   const [data, setData] = useState(null)
   const [erro, setErro] = useState(null)
   const [busca, setBusca] = useState('')
-  const [filtro, setFiltro] = useState('todas')
+  const filtro = FILTROS.some(f => f.value === params.get('filtro')) ? params.get('filtro') : 'todas'
+  const setFiltro = (v) => setParams(v === 'todas' ? {} : { filtro: v }, { replace: true })
   const [busy, setBusy] = useState(null)
   const [fb, setFb] = useState({})
   const [novo, setNovo] = useState({ email: '', name: '', hasKit: false, sendEmail: true })
@@ -84,10 +92,10 @@ export default function AdminAlunas() {
     load()
   }
 
-  // No Kit só entram as alunas que têm o Kit
-  const base = useMemo(() => (data ? data.users.filter(u => !isKit || u.has_order_bump) : []), [data, isKit])
+  // Só alunas: as administradoras ficam em Configurações › Usuários
+  const base = useMemo(() => (data ? data.users.filter(u => !u.is_admin) : []), [data])
 
-  // Números do produto (calculados aqui, a partir da lista)
+  // Números gerais (calculados aqui, a partir da lista)
   const s = useMemo(() => {
     if (!data) return null
     const since = n => agora - n * 24 * 60 * 60 * 1000
@@ -105,7 +113,7 @@ export default function AdminAlunas() {
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase()
     return base.filter(u => {
-      if (filtro === 'ativas' && (u.access_blocked || u.is_admin)) return false
+      if (filtro === 'ativas' && u.access_blocked) return false
       if (filtro === 'bloqueadas' && !u.access_blocked) return false
       if (filtro === 'kit' && !u.has_order_bump) return false
       if (filtro === 'manual' && u.cakto_order_id !== 'manual') return false
@@ -118,9 +126,9 @@ export default function AdminAlunas() {
     <div className="admin-alunas">
       <div className="adm-page-header">
         <div>
-          <span className="adm-eyebrow">Área de membros</span>
-          <h1>{isKit ? 'Alunas com o Kit' : 'Alunas'}</h1>
-          <p>{isKit ? 'Quem tem o Kit de Execução liberado. Pra dar ou tirar o Kit de alguém, use a chave na coluna "Kit".' : 'Quem tem acesso, de onde veio e o que você pode fazer por cada uma.'}</p>
+          <span className="adm-eyebrow">Geral</span>
+          <h1>Alunas</h1>
+          <p>Todas as alunas do Hub, de todos os produtos: quem tem acesso, de onde veio, o que cada uma tem e o que você pode fazer por ela.</p>
         </div>
       </div>
 
@@ -131,11 +139,10 @@ export default function AdminAlunas() {
         <Stat label="Últimos 7 dias" value={s?.semana} />
         <Stat label="Últimos 30 dias" value={s?.mes} />
         <Stat label="Total" value={s?.total} />
-        {!isKit && <Stat label="Com o Kit" value={s?.comKit} tone="teal" />}
+        <Stat label="Com o Kit" value={s?.comKit} tone="teal" />
         <Stat label="Bloqueadas" value={s?.bloqueadas} tone={s?.bloqueadas ? 'danger' : undefined} />
       </div>
 
-      {!isKit && (
       <form className="adm-card admin-alunas__novo" onSubmit={criar}>
         <div className="admin-alunas__novo-text">
           <h2>Liberar acesso na mão</h2>
@@ -158,7 +165,6 @@ export default function AdminAlunas() {
         </div>
         {novoFb && <span className={`admin-alunas__fb admin-alunas__fb--${novoFb.type}`}>{novoFb.msg}</span>}
       </form>
-      )}
 
       <div className="admin-alunas__filtros">
         <input
@@ -169,7 +175,7 @@ export default function AdminAlunas() {
           onChange={e => setBusca(e.target.value)}
         />
         <div className="admin-alunas__chips">
-          {FILTROS.filter(f => !isKit || f.value !== 'kit').map(f => (
+          {FILTROS.map(f => (
             <button key={f.value} type="button" className={`admin-alunas__chip ${filtro === f.value ? 'is-on' : ''}`} onClick={() => setFiltro(f.value)}>
               {f.label}
             </button>
@@ -181,13 +187,14 @@ export default function AdminAlunas() {
       {!data && !erro ? (
         <div className="adm-card"><p className="adm-empty">Carregando…</p></div>
       ) : lista.length === 0 ? (
-        <div className="adm-card"><p className="adm-empty">{base.length ? 'Ninguém com esses filtros.' : isKit ? 'Ninguém com o Kit ainda.' : 'Nenhuma aluna ainda. A primeira compra aparece aqui sozinha.'}</p></div>
+        <div className="adm-card"><p className="adm-empty">{base.length ? 'Ninguém com esses filtros.' : 'Nenhuma aluna ainda. A primeira compra aparece aqui sozinha.'}</p></div>
       ) : (
         <div className="admin-table-wrap">
           <table className="admin-table admin-alunas__table">
             <thead>
               <tr>
                 <th>Aluna</th>
+                <th>Produtos</th>
                 <th>Entrou em</th>
                 <th>Origem</th>
                 <th>Kit</th>
@@ -205,6 +212,12 @@ export default function AdminAlunas() {
                       <div className="admin-alunas__who">
                         <strong>{u.name || <span className="admin-table__muted">Sem nome</span>}</strong>
                         <span>{u.email}</span>
+                      </div>
+                    </td>
+                    <td data-rotulo="Produtos">
+                      <div className="admin-alunas__produtos">
+                        <span className="admin-alunas__produto admin-alunas__produto--acervo">Acervo</span>
+                        {u.has_order_bump && <span className="admin-alunas__produto admin-alunas__produto--kit">Kit</span>}
                       </div>
                     </td>
                     <td className="admin-alunas__nowrap" data-rotulo="Entrou em">{fmtData(u.created_at)}</td>
@@ -245,7 +258,7 @@ export default function AdminAlunas() {
         </div>
       )}
 
-      {!isKit && data?.events?.length > 0 && (
+      {data?.events?.length > 0 && (
         <section className="adm-card admin-alunas__eventos">
           <h2>Últimos eventos da Cakto</h2>
           <p>O que chegou no webhook, do mais recente pro mais antigo. Serve pra conferir se uma compra foi recebida.</p>

@@ -63,7 +63,7 @@ export default function ProductPage() {
         supabase.from('collections').select('*').order('order'),
         supabase.from('ads').select('*').eq('active', true).order('created_at'),
       ])
-      setCollections(cols || [])
+      setCollections((cols || []).filter(c => !c.hidden))
       setAds(adsData || [])
     }
     load()

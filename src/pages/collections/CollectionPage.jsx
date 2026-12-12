@@ -40,7 +40,7 @@ export default function CollectionPage() {
         supabase.from('collections').select('*').order('order'),
         supabase.from('ads').select('id, collection_id, objectives, extras, drive_url').eq('active', true).order('created_at'),
       ])
-      const list = cols || []
+      const list = (cols || []).filter(c => !c.hidden) // oculta no admin: some daqui também
       setAllCollections(list)
       setAllAds(covers || [])
       const col = list.find(c => c.slug === slug) || null

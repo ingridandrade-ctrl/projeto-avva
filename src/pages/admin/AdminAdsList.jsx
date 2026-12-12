@@ -25,7 +25,7 @@ function CoverCheck({ ad }) {
 // têm tipo de página em vez de objetivos e chegam como print ou PDF.
 export default function AdminAdsList({ kind = 'anuncio' }) {
   const ehPagina = kind === 'pagina'
-  const base = ehPagina ? '/admin/produtos/acervo/paginas' : '/admin/produtos/acervo/anuncios'
+  const base = ehPagina ? '/admin/produtos/acervo/conteudo/paginas' : '/admin/produtos/acervo/conteudo/anuncios'
   const um = ehPagina ? 'página' : 'anúncio'
   const varios = ehPagina ? 'páginas' : 'anúncios'
   const chaveFiltros = ehPagina ? 'avva.admin.paginas.filtros' : 'avva.admin.ads.filtros'

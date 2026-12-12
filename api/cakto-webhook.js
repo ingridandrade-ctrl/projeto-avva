@@ -5,6 +5,8 @@
 //                       Kit de Execução se veio como order bump e manda o e-mail
 //                       de boas-vindas pelo Resend
 //   reembolso / chargeback -> bloqueia o acesso na hora
+//   (venda aprovada, reembolso e chargeback também entram na linha do tempo do
+//    admin, em acervo_mudancas, por último e sem nunca interromper o fluxo)
 //   abandono de checkout, Pix gerado, cartão recusado -> e-mail de pré-compra
 //                       (um por pessoa/pedido, e nunca pra quem já tem acesso)
 //
@@ -23,7 +25,8 @@
 //   ACERVO_REPLY_TO        pra onde vai a resposta da aluna (padrão suporte@metodoavva.com)
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
-import { welcomeEmail, abandonEmail, pixEmail, refusedEmail } from '../lib/emails/acervo.js'
+import { formataVencimento } from '../lib/emails/acervo.js'
+import { emailsDoGatilho } from '../lib/emails/carregar.js'
 import { PRODUTO_ACERVO, URL_PAGINA, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
 
 const TOLERANCE_SECONDS = 5 * 60
@@ -89,11 +92,12 @@ function isKitProduct(order) {
 }
 
 // Envia um e-mail pelo Resend. Sem RESEND_API_KEY, pula em silêncio.
-async function sendEmail(to, { subject, html, text }) {
+// Remetente e resposta vêm do e-mail editado no Hub; sem eles, os de sempre.
+async function sendEmail(to, { subject, html, text, from: fromHub, replyTo: replyHub }) {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return { skipped: true }
-  const from = process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
-  const replyTo = process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
+  const from = fromHub || process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'
+  const replyTo = replyHub || process.env.ACERVO_REPLY_TO || 'suporte@metodoavva.com'
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -103,7 +107,14 @@ async function sendEmail(to, { subject, html, text }) {
   return { status: r.status }
 }
 
-const sendWelcomeEmail = ({ email, name, hasKit }) => sendEmail(email, welcomeEmail({ email, name, hasKit }))
+// Manda todos os e-mails ligados pro gatilho (o editado no Hub ou o padrão do código)
+async function sendGatilho(gatilho, to, dados) {
+  const mails = await emailsDoGatilho(supabase, gatilho, dados)
+  let r = { skipped: mails.length ? undefined : 'desligado' }
+  for (const m of mails) r = await sendEmail(to, m)
+  return r
+}
+const sendWelcomeEmail = ({ email, name, hasKit }) => sendGatilho('compra_aprovada', email, { nome: name, email, kit: hasKit })
 
 // Quem já tem acesso liberado não precisa de e-mail de pré-compra
 async function hasAccess(email) {
@@ -275,7 +286,7 @@ async function handleAbandonment(data) {
   const key = `checkout_abandonment:${email}:${data?.offer?.id || ''}:${data?.createdAt || today()}`
   if (await alreadyProcessed(key)) return { email, duplicate: true }
   if (await hasAccess(email)) return { email, skipped: 'already_has_access' }
-  const r = await sendEmail(email, abandonEmail({ name: data.customerName, checkoutUrl: data.checkoutUrl }))
+  const r = await sendGatilho('abandono', email, { nome: data.customerName, email, link_checkout: data.checkoutUrl })
   return { email, sent: true, ...r }
 }
 
@@ -298,10 +309,9 @@ async function handlePreSale(event, order) {
 
   const name = order.customer?.name
   const checkoutUrl = order.checkoutUrl
-  const mail = event === 'pix_gerado'
-    ? pixEmail({ name, checkoutUrl, pixCode: order.pix?.qrCode, expiresAt: order.pix?.expirationDate })
-    : refusedEmail({ name, checkoutUrl })
-  const r = await sendEmail(email, mail)
+  const r = event === 'pix_gerado'
+    ? await sendGatilho('pix_gerado', email, { nome: name, email, link_checkout: checkoutUrl, pix_codigo: order.pix?.qrCode || '', expiresAt: order.pix?.expirationDate, pix_vence: formataVencimento(order.pix?.expirationDate) })
+    : await sendGatilho('recusado', email, { nome: name, email, link_checkout: checkoutUrl })
   return { id: order.id, sent: true, ...r }
 }
 
@@ -385,6 +395,36 @@ async function revokeAccess(order) {
   return { ok: true, blocked: true }
 }
 
+// Linha do tempo do admin (Andamento > Alterações): venda aprovada, reembolso e chargeback
+// entram sozinhos. Roda DEPOIS de liberar o acesso e mandar o e-mail, e um erro aqui nunca
+// chega no fluxo principal: só vai pro log.
+const reais = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : `R$ ${Number(v).toFixed(2).replace('.', ',')}`)
+function linhaDoTempo(event, order, resultado) {
+  if (!order?.id || resultado?.duplicate || resultado?.skipped) return null
+  const kit = isKitProduct(order)
+  if (!kit && !isAcervoProduct(order)) return null
+  const produto = kit ? 'kit' : 'acervo'
+  const nome = kit ? 'Kit de Execução' : 'Acervo de Anúncios'
+  const valor = reais(order.amount)
+  const base = {
+    produto, origem: 'automatico', quem: 'Cakto', versao: varianteDe(order) || null, ref: String(order.id),
+    dados: { pedido: order.id, oferta: order.offer?.name || null, metodo: order.paymentMethod || null, utm_campaign: order.utm_campaign || null, utm_content: order.utm_content || null },
+  }
+  if (event === 'purchase_approved') return { ...base, tipo: 'venda', o_que_mudou: `Venda aprovada: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.offer?.name ? `Oferta ${order.offer.name}` : '', depois: valor }
+  if (event === 'refund') return { ...base, tipo: 'reembolso', o_que_mudou: `Reembolso: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.refund_reason || order.reason || '', antes: valor }
+  if (event === 'chargeback') return { ...base, tipo: 'reembolso', o_que_mudou: `Chargeback: ${nome}${valor ? ` · ${valor}` : ''}`, por_que: order.reason || '', antes: valor }
+  return null
+}
+async function registrarLinhaDoTempo(linhas) {
+  if (!linhas.length) return
+  try {
+    const { error } = await supabase.from('acervo_mudancas').insert(linhas)
+    if (error) console.error('linha do tempo (acervo_mudancas):', error.message)
+  } catch (e) {
+    console.error('linha do tempo (acervo_mudancas):', e?.message || e)
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
@@ -414,6 +454,7 @@ export default async function handler(req, res) {
 
   try {
     const results = []
+    const linhas = []
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
         await registrarAbandono(order)
@@ -450,7 +491,11 @@ export default async function handler(req, res) {
       } else {
         results.push({ id: order.id, ...(await revokeAccess(order)) })
       }
+      const linha = linhaDoTempo(event, order, results[results.length - 1])
+      if (linha) linhas.push(linha)
     }
+    // Só depois de tudo o que importa (acesso e e-mail) é que a linha do tempo é escrita
+    await registrarLinhaDoTempo(linhas)
     return res.status(200).json({ ok: true, event, results })
   } catch (err) {
     console.error('Webhook error:', err)

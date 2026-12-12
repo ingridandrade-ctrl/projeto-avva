@@ -26,6 +26,7 @@ with checks (ordem, item, arquivo, ok) as (
   (16, 'collections.featured',         'supabase-migration-destaque.sql',     exists (select 1 from information_schema.columns where table_schema='public' and table_name='collections' and column_name='featured')),
   (31, 'ads.duration_seconds (duração do vídeo)', 'supabase-migration-duracao.sql', exists (select 1 from information_schema.columns where table_schema='public' and table_name='ads' and column_name='duration_seconds')),
   (30, 'ads.extras (também nas especiais)', 'supabase-migration-extras.sql', exists (select 1 from information_schema.columns where table_schema='public' and table_name='ads' and column_name='extras')),
+  (32, 'collections.hidden (ocultar coleção)', 'supabase-migration-colecao-oculta.sql', exists (select 1 from information_schema.columns where table_schema='public' and table_name='collections' and column_name='hidden')),
   (29, 'collections.kind (tipo da coleção)', 'supabase-migration-tipos-colecao.sql', exists (select 1 from information_schema.columns where table_schema='public' and table_name='collections' and column_name='kind')),
   (17, 'users.cakto_order_id',         'supabase-migration-cakto.sql',        exists (select 1 from information_schema.columns where table_schema='public' and table_name='users' and column_name='cakto_order_id')),
   (18, 'users.access_blocked',         'supabase-migration-cakto.sql',        exists (select 1 from information_schema.columns where table_schema='public' and table_name='users' and column_name='access_blocked')),
@@ -44,7 +45,13 @@ with checks (ordem, item, arquivo, ok) as (
   (25, 'policy: aluna envia sugestão', 'supabase-migration-sugestoes.sql',    exists (select 1 from pg_policies where tablename = 'sugestoes' and policyname = 'Aluna envia sugestão')),
   (26, 'policy: admin lê sugestões',   'supabase-migration-sugestoes.sql',    exists (select 1 from pg_policies where tablename = 'sugestoes' and policyname = 'Admin lê sugestões')),
   (27, 'policy: admin atualiza coleções', 'supabase-migration-capas.sql',     exists (select 1 from pg_policies where tablename = 'collections' and policyname = 'Admin atualiza coleções')),
-  (28, 'policy: admin insere anúncios','supabase-schema.sql',                 exists (select 1 from pg_policies where tablename = 'ads' and policyname = 'Admin insere anúncios'))
+  (28, 'policy: admin insere anúncios','supabase-schema.sql',                 exists (select 1 from pg_policies where tablename = 'ads' and policyname = 'Admin insere anúncios')),
+
+  -- admin > Andamento (etapa 3)
+  (33, 'tabela tarefas',               'supabase/migrations/20261211_andamento.sql', to_regclass('public.tarefas') is not null),
+  (34, 'tabela tarefa_comentarios',    'supabase/migrations/20261211_andamento.sql', to_regclass('public.tarefa_comentarios') is not null),
+  (35, 'acervo_mudancas.produto (linha do tempo por produto)', 'supabase/migrations/20261211_andamento.sql', exists (select 1 from information_schema.columns where table_schema='public' and table_name='acervo_mudancas' and column_name='produto')),
+  (36, 'policy: admin lê alterações',  'supabase/migrations/20261211_andamento.sql', exists (select 1 from pg_policies where tablename = 'acervo_mudancas' and policyname = 'Admin lê alterações'))
 )
 select
   case when ok then 'OK' else 'FALTA' end as status,

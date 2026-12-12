@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
+import { registrarMudanca, nomeDe } from '../../lib/andamento'
 import { objectiveLabelsFrom, NICHE_LABELS, MEDIA_LABELS, PAGE_TYPE_LABELS } from '../../lib/catalog'
 import { driveId } from '../../lib/drive'
 import { parseImport, toRow, FORMATO_EXEMPLO, FORMATO_EXEMPLO_PAGINA } from '../../lib/importAds'
@@ -10,9 +12,10 @@ import './AdminAdImport.css'
 // Importar vários anúncios de uma vez: cola o texto gerado pela skill de
 // análise (um bloco por anúncio), confere a prévia e cadastra.
 export default function AdminAdImport({ kind = 'anuncio' }) {
+  const { profile, session } = useAuth()
   const navigate = useNavigate()
   const ehPagina = kind === 'pagina'
-  const base = ehPagina ? '/admin/produtos/acervo/paginas' : '/admin/produtos/acervo/anuncios'
+  const base = ehPagina ? '/admin/produtos/acervo/conteudo/paginas' : '/admin/produtos/acervo/conteudo/anuncios'
   const exemplo = ehPagina ? FORMATO_EXEMPLO_PAGINA : FORMATO_EXEMPLO
   const um = ehPagina ? 'página' : 'anúncio'
   const varios = ehPagina ? 'páginas' : 'anúncios'
@@ -74,6 +77,12 @@ export default function AdminAdImport({ kind = 'anuncio' }) {
       }
     }
     setSaving(false)
+    // Linha do tempo (Andamento > Alterações): uma linha pra importação inteira
+    if (inseridos || atualizados) {
+      const nomeDoTipo = kind === 'pagina' ? 'página' : 'anúncio'
+      const resumo = [inseridos ? `${inseridos} ${nomeDoTipo}${inseridos === 1 ? '' : 's'} nov${inseridos === 1 ? (kind === 'pagina' ? 'a' : 'o') : (kind === 'pagina' ? 'as' : 'os')}` : '', atualizados ? `${atualizados} atualizad${kind === 'pagina' ? 'a' : 'o'}${atualizados === 1 ? '' : 's'}` : ''].filter(Boolean).join(' e ')
+      registrarMudanca({ produto: 'acervo', tipo: 'importacao', o_que_mudou: `Importação em lote: ${resumo}`, dados: { titulos: ok.map(r => r.title).slice(0, 60) }, quem: nomeDe(profile, session) })
+    }
     const partes = []
     if (inseridos) partes.push(`${inseridos} novo${inseridos === 1 ? '' : 's'}`)
     if (atualizados) partes.push(`${atualizados} atualizado${atualizados === 1 ? '' : 's'}`)

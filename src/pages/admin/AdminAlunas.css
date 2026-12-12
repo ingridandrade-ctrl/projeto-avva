@@ -280,3 +280,15 @@
   .admin-alunas__td-acoes { padding-top: 10px; }
   .admin-alunas__acoes { flex-wrap: wrap; }
 }
+
+/* Etiquetas de produto (a lista é uma só, de todos os produtos) */
+.admin-alunas__produtos { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-alunas__produto {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-alunas__produto--acervo { background: var(--a-teal-soft); color: var(--a-teal); }
+.admin-alunas__produto--kit { background: var(--a-accent-soft); color: var(--a-accent); }

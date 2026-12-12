@@ -5,10 +5,21 @@
 //   versoes.save   { versao }         cria ou atualiza uma versão
 //   config.get                        pixel_id, clarity_id e afins
 //   config.save    { chave, valor }   grava uma configuração
-//   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }
+//   mudancas.list / mudancas.add { versao, o_que_mudou, por_que }   (linha do tempo; a tela nova é Andamento > Alterações)
+//   (versoes.save também registra sozinho na linha do tempo o que mudou de preço, checkout, status e endereço)
 //   links.list / links.add { link } / links.remove { id }  (links com UTM salvos, com visitas e vendas de cada um)
-//   metricas       { de, ate }        números do período: resumo, por versão, por origem, seções, vendas
+//   metricas       { de, ate }        números do período: resumo, período anterior, por dia, por versão, por origem, seções, vendas
+//   emails.list                       e-mails automáticos de todos os produtos (Configurações > E-mails)
+//   emails.save    { email }          cria ou atualiza um e-mail (valida variáveis obrigatórias)
+//   emails.ligar   { id, ativo }      liga ou desliga
+//   emails.restaurar { id }           volta um dos cinco originais pro texto do código
+//   emails.remove  { id }             apaga um e-mail criado no Hub (os originais não saem)
+//   emails.teste   { email }          manda o e-mail, com dados de exemplo, pro e-mail de quem está logada
 import { createClient } from '@supabase/supabase-js'
+import { FASES, GATILHOS, LAYOUTS, PADROES, comPadrao, faltando, EMAIL_VALIDO } from '../lib/emails/modelos.js'
+import { renderizar } from '../lib/emails/render.js'
+import { padraoDoCodigo, limparCacheEmails } from '../lib/emails/carregar.js'
+import { enviarResend } from '../lib/emails/enviar.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -25,24 +36,82 @@ async function requireAdmin(req) {
 const CAMPOS_VERSAO = ['id', 'codigo', 'nome', 'rota', 'status', 'preco', 'preco_de', 'preco_nota', 'reforco', 'checkout_url', 'o_que_muda', 'inicio', 'fim']
 const CONFIG_PUBLICA = new Set(['pixel_id', 'clarity_id'])
 
-async function salvarVersao(v) {
+// O que muda numa versão e vale registrar na linha do tempo (Andamento > Alterações),
+// com o valor de antes e o de depois
+const RASTREADOS = [
+  { campo: 'preco', tipo: 'preco', rotulo: 'Preço' },
+  { campo: 'preco_de', tipo: 'preco', rotulo: 'Preço "de"' },
+  { campo: 'checkout_url', tipo: 'checkout', rotulo: 'Checkout' },
+  { campo: 'status', tipo: 'status', rotulo: 'Status' },
+  { campo: 'rota', tipo: 'versao', rotulo: 'Endereço' },
+]
+const STATUS_VERSAO = { ativa: 'ativa', pausada: 'pausada', rascunho: 'rascunho' }
+async function registrarMudancasDaVersao(antes, depois, quem) {
+  try {
+    const linhas = []
+    const base = { produto: 'acervo', origem: 'automatico', quem, versao: String(depois.id), ref: String(depois.id) }
+    if (!antes) {
+      linhas.push({ ...base, tipo: 'versao', o_que_mudou: `Versão ${depois.id} criada${depois.nome ? ` (${depois.nome})` : ''}`, por_que: depois.o_que_muda || '', depois: depois.preco || null })
+    } else {
+      for (const r of RASTREADOS) {
+        const a = antes[r.campo] ?? '', d = depois[r.campo] ?? ''
+        if (String(a) === String(d)) continue
+        const fmt = (x) => (r.campo === 'status' ? (STATUS_VERSAO[x] || x || '') : String(x || ''))
+        linhas.push({ ...base, tipo: r.tipo, o_que_mudou: `${r.rotulo} da versão ${depois.id}: ${fmt(a) || 'vazio'} → ${fmt(d) || 'vazio'}`, por_que: '', antes: fmt(a) || null, depois: fmt(d) || null })
+      }
+    }
+    if (!linhas.length) return
+    const { error } = await supabase.from('acervo_mudancas').insert(linhas)
+    if (error) console.error('linha do tempo (versão):', error.message)
+  } catch (e) {
+    console.error('linha do tempo (versão):', e?.message || e)
+  }
+}
+
+async function salvarVersao(v, quem = '') {
   const linha = {}
   for (const k of CAMPOS_VERSAO) if (k in v) linha[k] = v[k] === '' && (k === 'inicio' || k === 'fim') ? null : v[k]
   if (!linha.id || !linha.rota) return { error: 'Versão precisa de id e rota.' }
   linha.updated_at = new Date().toISOString()
+  const { data: antes } = await supabase.from('acervo_versoes').select('*').eq('id', linha.id).maybeSingle()
   const { data, error } = await supabase.from('acervo_versoes').upsert(linha, { onConflict: 'id' }).select().maybeSingle()
   if (error) return { error: error.message }
+  // Registro na linha do tempo por último: a versão já foi salva, e um erro aqui não volta pra tela
+  if (data) await registrarMudancasDaVersao(antes, data, quem)
   return { versao: data }
 }
 
 // Busca tudo do período em poucas consultas e agrega aqui (volume pequeno)
+// Resumo enxuto do período anterior de mesmo tamanho, pra mostrar a variação
+async function resumoAnterior(ini, fim) {
+  const tam = new Date(fim).getTime() - new Date(ini).getTime()
+  const ini0 = new Date(new Date(ini).getTime() - tam).toISOString()
+  const [{ data: eventos }, { data: vendas }] = await Promise.all([
+    supabase.from('acervo_eventos').select('tipo, visitante').in('tipo', ['page_view', 'checkout_click']).gte('created_at', ini0).lt('created_at', ini).limit(50000),
+    supabase.from('acervo_vendas').select('valor, status, tipo_oferta').eq('status', 'paid').gte('criado_em', ini0).lt('criado_em', ini).limit(5000),
+  ])
+  const ev = eventos || [], vd = vendas || []
+  const principais = vd.filter(v => !v.tipo_oferta || v.tipo_oferta === 'main')
+  return {
+    visitas: ev.filter(e => e.tipo === 'page_view').length,
+    visitantes: new Set(ev.filter(e => e.tipo === 'page_view').map(e => e.visitante)).size,
+    clicaram_comprar: new Set(ev.filter(e => e.tipo === 'checkout_click').map(e => e.visitante)).size,
+    vendas: principais.length,
+    receita: vd.reduce((t, v) => t + (Number(v.valor) || 0), 0),
+  }
+}
+
+// Dia (America/Sao_Paulo) de um instante, pra agrupar por dia do jeito que a Ingrid vê
+const diaSP = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+
 async function metricas({ de, ate }) {
   const ini = de ? new Date(de).toISOString() : new Date(Date.now() - 30 * 864e5).toISOString()
   const fim = ate ? new Date(new Date(ate).getTime() + 864e5).toISOString() : new Date(Date.now() + 864e5).toISOString()
 
-  const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }] = await Promise.all([
+  const [{ data: eventos, error: e1 }, { data: vendas, error: e2 }, anterior] = await Promise.all([
     supabase.from('acervo_eventos').select('tipo, visitante, sessao, variante, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, fbclid, fbc, dispositivo, cidade, estado, created_at, dados').gte('created_at', ini).lt('created_at', fim).limit(50000),
     supabase.from('acervo_vendas').select('*').gte('criado_em', ini).lt('criado_em', fim).order('criado_em', { ascending: false }).limit(5000),
+    resumoAnterior(ini, fim).catch(() => null),
   ])
   if (e1 || e2) return { error: (e1 || e2).message }
 
@@ -169,9 +238,25 @@ async function metricas({ de, ate }) {
   const pendentes = vendas.filter(v => v.status === 'waiting_payment').length
   const reembolsos = vendas.filter(v => ['refunded', 'chargedback', 'refund_requested'].includes(v.status)).length
 
+  // Dia a dia: visitas, visitantes, vendas e receita, com os dias sem nada preenchidos com zero
+  const dias = {}
+  for (let t = new Date(ini).getTime(); t < new Date(fim).getTime(); t += 864e5) dias[diaSP(new Date(t).toISOString())] = { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+  for (const e of eventos) {
+    if (e.tipo !== 'page_view') continue
+    const d = dias[diaSP(e.created_at)] = dias[diaSP(e.created_at)] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+    d.visitas++; d.visitantes.add(e.visitante)
+  }
+  for (const v of pagas) {
+    const d = dias[diaSP(v.criado_em)] = dias[diaSP(v.criado_em)] || { visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+    if (!ehBump(v)) d.vendas++
+    d.receita += Number(v.valor) || 0
+  }
+  const porDia = Object.entries(dias).sort(([a], [b]) => a.localeCompare(b)).map(([dia, d]) => ({ dia, visitas: d.visitas, visitantes: d.visitantes.size, vendas: d.vendas, receita: d.receita }))
+
   return {
     periodo: { de: ini, ate: fim },
     resumo: { ...resumo, espiadinhas, abandonos, pendentes, reembolsos, eventos: eventos.length },
+    anterior, porDia,
     porVersao, porOrigem, porDimensao, porDispositivo, leitura, vendas: lista,
   }
 }
@@ -197,6 +282,144 @@ async function listarLinks() {
   return { links: links.map(l => { const s = stats[chave(l)]; return { ...l, visitas: s?.visitas || 0, visitantes: s?.visitantes.size || 0, vendas: s?.vendas || 0, receita: s?.receita || 0 } }) }
 }
 
+
+// ---- E-mails automáticos (Configurações > E-mails) --------------------------------
+
+const CAMPOS_EMAIL = ['produto', 'fase', 'gatilho', 'nome', 'modo', 'layout', 'assunto', 'remetente_nome', 'remetente_email', 'responder_para', 'destinatarios', 'corpo']
+const PRODUTOS = new Set(['acervo', 'kit', 'mentoria'])
+
+const erroTabelaEmails = (error) => (/emails_automaticos/.test(error.message) && /does not exist|schema cache/.test(error.message)
+  ? 'A tabela de e-mails ainda não existe. Rode a migration supabase/migrations/20261212_emails.sql no SQL Editor do Supabase.'
+  : error.message)
+
+async function listarEmails() {
+  const { data, error } = await supabase.from('emails_automaticos').select('*').order('created_at')
+  if (error) return { error: erroTabelaEmails(error) }
+  return { emails: (data || []).map(comPadrao) }
+}
+
+const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'email'
+
+function validarEmail(e) {
+  if (!String(e.nome || '').trim()) return 'Dê um nome pro e-mail.'
+  const g = GATILHOS[e.gatilho]
+  if (!g) return 'Escolha um gatilho.'
+  if (!PRODUTOS.has(e.produto)) return 'Produto inválido.'
+  if (g.produto && g.produto !== e.produto) return `O gatilho "${g.nome}" é do produto ${g.produto}.`
+  if (!FASES.some(f => f.id === e.fase)) return 'Escolha uma fase.'
+  if (!['texto', 'html'].includes(e.modo)) return 'Modo inválido.'
+  if (!LAYOUTS.some(l => l.id === e.layout)) return 'Moldura inválida.'
+  if (!String(e.assunto || '').trim()) return 'O assunto está vazio.'
+  if (!String(e.corpo || '').trim()) return 'O corpo do e-mail está vazio.'
+  if (e.remetente_email && !EMAIL_VALIDO(e.remetente_email)) return 'O e-mail do remetente não parece válido.'
+  if (e.responder_para && !EMAIL_VALIDO(e.responder_para)) return 'O e-mail de "responder para" não parece válido.'
+  if (g.destinatarios) {
+    const lista = String(e.destinatarios || '').split(',').map(x => x.trim()).filter(Boolean)
+    if (!lista.length) return 'Esse aviso precisa de pelo menos um destinatário.'
+    const ruim = lista.find(x => !EMAIL_VALIDO(x))
+    if (ruim) return `Destinatário inválido: ${ruim}`
+  }
+  const faltam = faltando(e)
+  if (faltam.length) return `Esse e-mail precisa ter ${faltam.map(v => `{{${v}}}`).join(' e ')} no corpo, senão a pessoa fica sem o link.`
+  return null
+}
+
+const versaoPraHistorico = (linha, quem) => ({ em: new Date().toISOString(), por: quem, usa_padrao: Boolean(linha.usa_padrao), ...Object.fromEntries(CAMPOS_EMAIL.filter(k => k !== 'produto' && k !== 'gatilho').map(k => [k, linha[k] ?? ''])) })
+
+async function registrarEmail(produto, quem, texto, ref) {
+  try {
+    const { error } = await supabase.from('acervo_mudancas').insert({ produto, origem: 'manual', tipo: 'email', quem, o_que_mudou: texto, por_que: '', ref })
+    if (error) console.error('linha do tempo (e-mail):', error.message)
+  } catch (e) { console.error('linha do tempo (e-mail):', e?.message || e) }
+}
+
+async function salvarEmail(entrada, quem) {
+  const e = {}
+  for (const k of CAMPOS_EMAIL) e[k] = String(entrada?.[k] ?? '').trim()
+  e.corpo = String(entrada?.corpo ?? '')
+  const id = String(entrada?.id || '').trim()
+  const { data: antes, error: erroAntes } = id ? await supabase.from('emails_automaticos').select('*').eq('id', id).maybeSingle() : { data: null }
+  if (erroAntes) return { error: erroTabelaEmails(erroAntes) }
+  // Os originais não trocam de gatilho nem de produto: é por eles que o envio os encontra
+  if (antes?.padrao) { e.gatilho = antes.gatilho; e.produto = antes.produto }
+  const erro = validarEmail(e)
+  if (erro) return { error: erro }
+
+  const linha = { ...e, usa_padrao: false, atualizado_por: quem, updated_at: new Date().toISOString() }
+  if (antes) {
+    linha.id = antes.id
+    linha.historico = [versaoPraHistorico(comPadrao(antes), antes.atualizado_por || ''), ...(antes.historico || [])].slice(0, 10)
+  } else {
+    let novoId = `${slug(e.nome)}-${Math.random().toString(36).slice(2, 6)}`
+    if (PADROES[novoId]) novoId += '-2'
+    linha.id = novoId
+    linha.ativo = entrada?.ativo === false ? false : true
+    linha.padrao = false
+    linha.historico = []
+  }
+  const { data, error } = await supabase.from('emails_automaticos').upsert(linha, { onConflict: 'id' }).select().maybeSingle()
+  if (error) return { error: erroTabelaEmails(error) }
+  limparCacheEmails()
+  await registrarEmail(data.produto, quem, antes ? `E-mail "${data.nome}" editado${antes.usa_padrao ? ' (saiu do padrão)' : ''}` : `E-mail "${data.nome}" criado (${GATILHOS[data.gatilho]?.nome || data.gatilho})`, data.id)
+  return { email: comPadrao(data) }
+}
+
+async function ligarEmail(id, ativo, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('id, nome, produto, ativo').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes) return { error: 'E-mail não encontrado.' }
+  const { error } = await supabase.from('emails_automaticos').update({ ativo: Boolean(ativo), atualizado_por: quem, updated_at: new Date().toISOString() }).eq('id', id)
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  if (antes.ativo !== Boolean(ativo)) await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" ${ativo ? 'ligado' : 'desligado'}`, id)
+  return { ok: true }
+}
+
+async function restaurarEmail(id, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('*').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes || !antes.padrao || !PADROES[id]) return { error: 'Só os cinco e-mails originais têm padrão pra restaurar.' }
+  const historico = antes.usa_padrao ? antes.historico || [] : [versaoPraHistorico(antes, antes.atualizado_por || ''), ...(antes.historico || [])].slice(0, 10)
+  const { data, error } = await supabase.from('emails_automaticos').update({ usa_padrao: true, historico, atualizado_por: quem, updated_at: new Date().toISOString() }).eq('id', id).select().maybeSingle()
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  if (!antes.usa_padrao) await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" restaurado pro padrão`, id)
+  return { email: comPadrao(data) }
+}
+
+async function removerEmail(id, quem) {
+  const { data: antes, error: e0 } = await supabase.from('emails_automaticos').select('id, nome, produto, padrao').eq('id', id).maybeSingle()
+  if (e0) return { error: erroTabelaEmails(e0) }
+  if (!antes) return { error: 'E-mail não encontrado.' }
+  if (antes.padrao) return { error: 'Os cinco e-mails originais não podem ser excluídos. Se não quiser que saia, desligue.' }
+  const { error } = await supabase.from('emails_automaticos').delete().eq('id', id)
+  if (error) return { error: error.message }
+  limparCacheEmails()
+  await registrarEmail(antes.produto, quem, `E-mail "${antes.nome}" excluído`, id)
+  return { ok: true }
+}
+
+// Manda o e-mail como está na tela (salvo ou não), com dados de exemplo, só pra quem está logada
+async function testarEmail(entrada, admin) {
+  const para = admin.email
+  if (!EMAIL_VALIDO(para)) return { error: 'Sua conta de admin não tem e-mail pra receber o teste.' }
+  const e = { ...entrada, corpo: String(entrada?.corpo ?? '') }
+  const g = GATILHOS[e.gatilho]
+  if (!g) return { error: 'Escolha um gatilho.' }
+  let mail
+  if (e.usa_padrao && PADROES[e.id]) {
+    mail = padraoDoCodigo(e.id, { ...g.exemplo })
+  } else {
+    const erro = validarEmail({ ...e, produto: e.produto || g.produto || 'acervo' })
+    if (erro) return { error: erro }
+    try { mail = renderizar(e, g.exemplo) } catch (err) { return { error: `Não consegui montar o e-mail: ${err?.message || err}` } }
+  }
+  const from = mail.from || (e.produto === 'mentoria' ? (process.env.NOTIFY_FROM || 'Mentoria Avva <onboarding@resend.dev>') : (process.env.ACERVO_FROM || 'Acervo de Anúncios <suporte@metodoavva.com>'))
+  const r = await enviarResend(para, { ...mail, from, subject: `[TESTE] ${mail.subject}` })
+  if (r.error) return { error: r.error }
+  return { ok: true, para }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
@@ -211,7 +434,7 @@ export default async function handler(req, res) {
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ versoes: data })
     }
-    if (action === 'versoes.save') return res.status(200).json(await salvarVersao(body.versao || {}))
+    if (action === 'versoes.save') return res.status(200).json(await salvarVersao(body.versao || {}, admin.email || ''))
     if (action === 'config.get') {
       const { data } = await supabase.from('acervo_config').select('chave, valor, publico, updated_at')
       return res.status(200).json({ config: data || [], capi: Boolean(process.env.META_CAPI_TOKEN) })
@@ -231,7 +454,7 @@ export default async function handler(req, res) {
     if (action === 'mudancas.add') {
       const o_que_mudou = String(body.o_que_mudou || '').trim()
       if (!o_que_mudou) return res.status(400).json({ error: 'Diga o que mudou.' })
-      const { error } = await supabase.from('acervo_mudancas').insert({ versao: body.versao || null, o_que_mudou, por_que: String(body.por_que || ''), quem: admin.email || '' })
+      const { error } = await supabase.from('acervo_mudancas').insert({ versao: body.versao || null, o_que_mudou, por_que: String(body.por_que || ''), quem: admin.email || '', produto: 'acervo', origem: 'manual', tipo: String(body.tipo || '') })
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ ok: true })
     }
@@ -255,6 +478,12 @@ export default async function handler(req, res) {
       if (error) return res.status(500).json({ error: error.message })
       return res.status(200).json({ ok: true })
     }
+    if (action === 'emails.list') return res.status(200).json(await listarEmails())
+    if (action === 'emails.save') { const out = await salvarEmail(body.email || {}, admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.ligar') { const out = await ligarEmail(String(body.id || ''), Boolean(body.ativo), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.restaurar') { const out = await restaurarEmail(String(body.id || ''), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.remove') { const out = await removerEmail(String(body.id || ''), admin.email || ''); return res.status(out.error ? 400 : 200).json(out) }
+    if (action === 'emails.teste') { const out = await testarEmail(body.email || {}, admin); return res.status(out.error ? 400 : 200).json(out) }
     return res.status(400).json({ error: 'Ação desconhecida.' })
   } catch (err) {
     console.error('acervo-admin', err)

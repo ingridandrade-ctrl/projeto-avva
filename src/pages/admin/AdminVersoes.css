@@ -147,3 +147,6 @@
   .utm__chaves li { grid-template-columns: 1fr; padding: 6px 0; border-top: 1px solid var(--a-line-soft); }
   .utm__chaves em { grid-column: 1; }
 }
+
+.adm-versoes__nota--alteracoes { margin: 0 0 20px; padding: 12px 16px; background: var(--a-teal-soft); border-radius: var(--a-r); color: var(--a-ink-2); }
+.adm-versoes__nota--alteracoes a { color: var(--a-teal); font-weight: 600; }
