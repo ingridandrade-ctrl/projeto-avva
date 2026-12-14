@@ -469,7 +469,7 @@
 
 /* Pop-up da espiadinha: o modal da área de membros, fora do .lp */
 .lp-admodal { z-index: 1000; }
-.lp-admodal .ad-modal__close:focus-visible, .lp-admodal .ad-modal__arrow:focus-visible { outline: 2px solid var(--teal-medio); outline-offset: 2px; }
+.lp-admodal .acv-modal__close:focus-visible, .lp-admodal .acv-modal__arrow:focus-visible { outline: 2px solid var(--teal-medio); outline-offset: 2px; }
 .lp-previa__adapt .adapt__toggle { pointer-events: none; }
 .lp-previa__adapt .adapt__body { opacity: 0.55; user-select: none; }
 .lp-previa__adapt-nota { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 18px; font-size: 0.82rem; line-height: 1.45; color: var(--umber); }

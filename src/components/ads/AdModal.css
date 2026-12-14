@@ -1,16 +1,16 @@
 /* ── Modal do anúncio: "celular" 9:16 à esquerda + análise legível ── */
 
-@keyframes ad-modal-in {
+@keyframes acv-modal-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes ad-modal-panel-in {
+@keyframes acv-modal-panel-in {
   from { opacity: 0; transform: translateY(24px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.ad-modal {
+.acv-modal {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -21,10 +21,10 @@
   background: rgba(46, 33, 27, 0.55);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  animation: ad-modal-in 0.25s ease both;
+  animation: acv-modal-in 0.25s ease both;
 }
 
-.ad-modal__panel {
+.acv-modal__panel {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -35,10 +35,10 @@
   border-radius: 26px;
   overflow: hidden;
   box-shadow: 0 30px 80px rgba(46, 33, 27, 0.35);
-  animation: ad-modal-panel-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: acv-modal-panel-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.ad-modal__close {
+.acv-modal__close {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -57,7 +57,7 @@
 }
 
 /* ── Mídia: coluna clara com o criativo num "celular" ── */
-.ad-modal__media {
+.acv-modal__media {
   position: relative;
   width: clamp(320px, 40vw, 520px);
   width: clamp(320px, calc(var(--vw100) * 0.4), 520px);
@@ -68,13 +68,13 @@
   overflow: hidden;
 }
 
-.ad-modal__phone {
+.acv-modal__phone {
   width: 100%;
   max-height: 100%;
   display: grid;
 }
 
-.ad-modal__phone .drive-embed {
+.acv-modal__phone .drive-embed {
   width: 100%;
   max-height: calc(min(880px, 100dvh - 48px) - 56px);
   max-height: calc(min(880px, var(--vh100) - 48px) - 56px);
@@ -84,7 +84,7 @@
 }
 
 /* Setas sobre o player */
-.ad-modal__arrow {
+.acv-modal__arrow {
   position: absolute;
   top: 50%;
   z-index: 3;
@@ -102,20 +102,20 @@
   transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
-.ad-modal__arrow--prev { left: 8px; }
-.ad-modal__arrow--next { right: 8px; }
+.acv-modal__arrow--prev { left: 8px; }
+.acv-modal__arrow--next { right: 8px; }
 
 /* ── Conteúdo ── */
-.ad-modal__content {
+.acv-modal__content {
   padding: 40px 44px 36px;
   overflow-y: auto;
 }
 
-.ad-modal__handle {
+.acv-modal__handle {
   display: none;
 }
 
-.ad-modal__topline {
+.acv-modal__topline {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -124,7 +124,7 @@
   padding-right: 44px;
 }
 
-.ad-modal__eyebrow {
+.acv-modal__eyebrow {
   display: inline-block;
   font-size: 0.82rem;
   font-weight: 700;
@@ -133,14 +133,14 @@
   color: var(--terracotta);
 }
 
-.ad-modal__position {
+.acv-modal__position {
   font-size: 0.85rem;
   font-weight: 600;
   color: rgba(76, 54, 45, 0.45);
   white-space: nowrap;
 }
 
-.ad-modal__title {
+.acv-modal__title {
   font-family: var(--font-corpo);
   font-size: 1.8rem;
   font-weight: 700;
@@ -151,7 +151,7 @@
   padding-right: 40px;
 }
 
-.ad-modal__tags {
+.acv-modal__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -159,7 +159,7 @@
 }
 
 /* Análise em destaque */
-.ad-modal__analysis {
+.acv-modal__analysis {
   max-width: 64ch;
   background: var(--off-white);
   border-left: 4px solid var(--terracotta);
@@ -167,7 +167,7 @@
   padding: 24px 28px;
 }
 
-.ad-modal__analysis h3 {
+.acv-modal__analysis h3 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -178,35 +178,35 @@
   margin: 0 0 14px;
 }
 
-.ad-modal__analysis h3 svg {
+.acv-modal__analysis h3 svg {
   color: var(--terracotta);
 }
 
-.ad-modal__analysis p {
+.acv-modal__analysis p {
   font-size: 1.12rem;
   line-height: 1.8;
   color: var(--umber);
   margin: 0 0 14px;
 }
 
-.ad-modal__analysis p:first-of-type {
+.acv-modal__analysis p:first-of-type {
   font-size: 1.22rem;
   font-weight: 500;
   color: var(--terracotta);
 }
 
-.ad-modal__analysis p:last-of-type {
+.acv-modal__analysis p:last-of-type {
   margin-bottom: 18px;
 }
 
-.ad-modal__no-analysis {
+.acv-modal__no-analysis {
   font-size: 1rem;
   color: rgba(76, 54, 45, 0.5);
   padding: 20px 0;
 }
 
 /* Ações */
-.ad-modal__actions {
+.acv-modal__actions {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -216,7 +216,7 @@
   border-top: 1px solid rgba(76, 54, 45, 0.1);
 }
 
-.ad-modal__pill {
+.acv-modal__pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -234,24 +234,24 @@
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.ad-modal__pill--on {
+.acv-modal__pill--on {
   background: var(--teal-medio);
   border-color: var(--teal-medio);
   color: #fff;
 }
 
-.ad-modal__pill--fav {
+.acv-modal__pill--fav {
   border-color: rgba(150, 94, 65, 0.35);
   color: var(--terracotta);
 }
 
-.ad-modal__pill--fav.ad-modal__pill--on {
+.acv-modal__pill--fav.acv-modal__pill--on {
   background: var(--terracotta);
   border-color: var(--terracotta);
   color: #fff;
 }
 
-.ad-modal__link {
+.acv-modal__link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -265,13 +265,13 @@
 }
 
 /* Trilha de miniaturas da lista */
-.ad-modal__rail-wrap {
+.acv-modal__rail-wrap {
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid rgba(76, 54, 45, 0.1);
 }
 
-.ad-modal__rail-title {
+.acv-modal__rail-title {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
@@ -281,7 +281,7 @@
   margin-bottom: 12px;
 }
 
-.ad-modal__rail {
+.acv-modal__rail {
   display: flex;
   gap: 10px;
   overflow-x: auto;
@@ -290,7 +290,7 @@
   scrollbar-width: thin;
 }
 
-.ad-modal__thumb {
+.acv-modal__thumb {
   position: relative;
   flex: 0 0 auto;
   width: 84px;
@@ -306,14 +306,14 @@
   transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
-.ad-modal__thumb img {
+.acv-modal__thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.ad-modal__thumb span {
+.acv-modal__thumb span {
   display: grid;
   place-items: center;
   width: 100%;
@@ -322,13 +322,13 @@
   font-weight: 700;
 }
 
-.ad-modal__thumb--current {
+.acv-modal__thumb--current {
   border-color: var(--terracotta);
   opacity: 1;
   transform: scale(1.04);
 }
 
-.ad-modal__thumb-seen {
+.acv-modal__thumb-seen {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -343,23 +343,23 @@
 
 /* ── Hover só com mouse ── */
 @media (hover: hover) and (pointer: fine) {
-  .ad-modal__close:hover { transform: scale(1.08); background: #fff; }
-  .ad-modal__arrow:hover { background: var(--terracotta); color: #fff; transform: scale(1.08); }
-  .ad-modal__pill:hover { background: var(--teal-medio); border-color: var(--teal-medio); color: #fff; }
-  .ad-modal__pill--fav:hover { background: var(--terracotta); border-color: var(--terracotta); color: #fff; }
-  .ad-modal__link:hover { color: var(--teal-medio); }
-  .ad-modal__thumb:hover { opacity: 1; }
+  .acv-modal__close:hover { transform: scale(1.08); background: #fff; }
+  .acv-modal__arrow:hover { background: var(--terracotta); color: #fff; transform: scale(1.08); }
+  .acv-modal__pill:hover { background: var(--teal-medio); border-color: var(--teal-medio); color: #fff; }
+  .acv-modal__pill--fav:hover { background: var(--terracotta); border-color: var(--terracotta); color: #fff; }
+  .acv-modal__link:hover { color: var(--teal-medio); }
+  .acv-modal__thumb:hover { opacity: 1; }
 }
 
 /* ── Celular: folha de baixo, vídeo vertical alto, rolagem única ── */
 
 @media (max-width: 860px) {
-  .ad-modal {
+  .acv-modal {
     padding: 0;
     align-items: flex-end;
   }
 
-  .ad-modal__panel {
+  .acv-modal__panel {
     display: block;
     width: 100%;
     height: auto;
@@ -370,31 +370,31 @@
     border-radius: 24px 24px 0 0;
   }
 
-  .ad-modal__close {
+  .acv-modal__close {
     position: fixed;
     top: 12px;
     right: 12px;
   }
 
-  .ad-modal__media {
+  .acv-modal__media {
     width: 100%;
     padding: 14px 40px 28px;
     background: linear-gradient(180deg, rgba(212, 185, 154, 0.35), rgba(26, 104, 104, 0.08));
   }
 
-  .ad-modal__phone { justify-items: center; width: 100%; }
+  .acv-modal__phone { justify-items: center; width: 100%; }
   /* Largura calculada a partir da altura que cabe na tela, senão o player
      some (width: auto num grid centralizado vira zero) */
-  .ad-modal__phone .drive-embed {
+  .acv-modal__phone .drive-embed {
     width: min(100%, calc(62dvh * var(--embed-ratio, 0.5625)));
     max-height: none;
     border-radius: 18px;
   }
 
-  .ad-modal__arrow--prev { left: 4px; }
-  .ad-modal__arrow--next { right: 4px; }
+  .acv-modal__arrow--prev { left: 4px; }
+  .acv-modal__arrow--next { right: 4px; }
 
-  .ad-modal__content {
+  .acv-modal__content {
     overflow: visible;
     margin-top: -22px;
     background: #fff;
@@ -403,7 +403,7 @@
     padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
   }
 
-  .ad-modal__handle {
+  .acv-modal__handle {
     display: block;
     width: 44px;
     height: 5px;
@@ -412,24 +412,24 @@
     margin: 0 auto 16px;
   }
 
-  .ad-modal__title {
+  .acv-modal__title {
     font-size: 1.45rem;
     padding-right: 0;
   }
 
-  .ad-modal__analysis {
+  .acv-modal__analysis {
     padding: 20px;
   }
 
-  .ad-modal__analysis p {
+  .acv-modal__analysis p {
     font-size: 1.08rem;
   }
 
-  .ad-modal__analysis p:first-of-type {
+  .acv-modal__analysis p:first-of-type {
     font-size: 1.15rem;
   }
 
-  .ad-modal__actions {
+  .acv-modal__actions {
     position: sticky;
     bottom: 0;
     background: #fff;
@@ -438,7 +438,7 @@
   }
 
   /* Ações secundárias: menores e mais leves que o "Fazer a minha versão" */
-  .ad-modal__pill {
+  .acv-modal__pill {
     flex: 1;
     min-height: 40px;
     padding: 8px 12px;
@@ -446,38 +446,38 @@
     border-width: 1px;
   }
 
-  .ad-modal__pill svg {
+  .acv-modal__pill svg {
     width: 15px;
     height: 15px;
   }
 
   /* Marcado fica em tom suave, sem competir com o botão principal */
-  .ad-modal__pill--on {
+  .acv-modal__pill--on {
     background: rgba(26, 104, 104, 0.1);
     border-color: rgba(26, 104, 104, 0.35);
     color: var(--teal-medio);
   }
 
-  .ad-modal__pill--fav.ad-modal__pill--on {
+  .acv-modal__pill--fav.acv-modal__pill--on {
     background: rgba(150, 94, 65, 0.1);
     border-color: rgba(150, 94, 65, 0.35);
     color: var(--terracotta);
   }
 
-  .ad-modal__link {
+  .acv-modal__link {
     margin-left: 0;
     width: 100%;
     justify-content: center;
   }
 
-  .ad-modal__rail-wrap {
+  .acv-modal__rail-wrap {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ad-modal,
-  .ad-modal__panel {
+  .acv-modal,
+  .acv-modal__panel {
     animation: none;
   }
 }

@@ -73,7 +73,7 @@ export default function SearchPage() {
         <p className="search-page__status">Digite pelo menos 2 letras pra buscar.</p>
       )}
 
-      <div className="ad-grid">
+      <div className="acv-grid">
         {results.map(ad => (
           <AdCard
             key={ad.id}
