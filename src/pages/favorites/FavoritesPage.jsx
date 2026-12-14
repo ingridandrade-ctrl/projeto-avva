@@ -36,7 +36,7 @@ export default function FavoritesPage() {
         </p>
       )}
 
-      <div className="ad-grid">
+      <div className="acv-grid">
         {ads.map(ad => (
           <AdCard
             key={ad.id}

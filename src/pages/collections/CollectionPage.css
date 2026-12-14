@@ -214,15 +214,15 @@
   animation: collection-spin 0.7s linear infinite;
 }
 
-/* ── Grade (.ad-grid vive em AdCard.css) ── */
+/* ── Grade (.acv-grid vive em AdCard.css) ── */
 
-@keyframes ad-item-in {
+@keyframes acv-item-in {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.ad-grid__item {
-  animation: ad-item-in 0.45s ease both;
+.acv-grid__item {
+  animation: acv-item-in 0.45s ease both;
 }
 
 @keyframes skeleton-shimmer {
@@ -230,7 +230,7 @@
   100% { background-position: -200% 0; }
 }
 
-.ad-skeleton {
+.acv-skeleton {
   aspect-ratio: 3 / 4;
   border-radius: 20px;
   background: linear-gradient(100deg, rgba(212, 185, 154, 0.14) 25%, rgba(212, 185, 154, 0.28) 50%, rgba(212, 185, 154, 0.14) 75%);
@@ -398,8 +398,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ad-grid__item,
-  .ad-skeleton {
+  .acv-grid__item,
+  .acv-skeleton {
     animation: none;
   }
 }

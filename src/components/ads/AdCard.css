@@ -1,14 +1,14 @@
 /* ── Card de anúncio nas grades: extras sobre o PhoneCard ── */
 
 /* Base branca: nicho à esquerda; tipo de mídia + favorito à direita */
-.ad-card .phone-card__caption-row {
+.acv-card .phone-card__caption-row {
   align-items: center;
   min-height: 28px;
   min-width: 0;
   max-width: 100%;
 }
 
-.ad-card .phone-card__caption-kicker {
+.acv-card .phone-card__caption-kicker {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -17,19 +17,19 @@
 }
 
 /* O card nunca alarga a coluna por causa de um texto comprido */
-.ad-grid > *,
-.ad-card {
+.acv-grid > *,
+.acv-card {
   min-width: 0;
 }
 
-.ad-card__side {
+.acv-card__side {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
 }
 
-.ad-card__type {
+.acv-card__type {
   padding: 4px 8px;
   border-radius: 999px;
   background: rgba(12, 71, 71, 0.08);
@@ -41,7 +41,7 @@
   line-height: 1;
 }
 
-.ad-card__fav {
+.acv-card__fav {
   width: 28px;
   height: 28px;
   display: grid;
@@ -55,19 +55,19 @@
   transition: color 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }
 
-.ad-card__fav:hover {
+.acv-card__fav:hover {
   transform: scale(1.1);
   color: var(--terracotta);
   background: rgba(150, 94, 65, 0.16);
 }
 
-.ad-card__fav--active {
+.acv-card__fav--active {
   color: var(--terracotta);
   background: rgba(150, 94, 65, 0.14);
   animation: pulse-heart 0.45s cubic-bezier(0.17, 0.89, 0.32, 1.28);
 }
 
-.ad-card__fav:focus-visible {
+.acv-card__fav:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(150, 94, 65, 0.28);
 }
@@ -81,22 +81,22 @@
 }
 
 /* Grade de anúncios (coleção e busca): colunas estreitas, cards altos */
-.ad-grid {
+.acv-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 20px;
 }
 
 @media (max-width: 640px) {
-  .ad-card__more { display: none; }
-  .ad-card .phone-card__caption-kicker { font-size: 0.56rem; letter-spacing: 0.05em; }
-  .ad-card__side { gap: 5px; }
-  .ad-card__type { padding: 3px 6px; font-size: 0.5rem; letter-spacing: 0.06em; }
-  .ad-card__fav { width: 24px; height: 24px; }
-  .ad-card__fav svg { width: 12px; height: 12px; }
-  .ad-card .phone-card__caption-row { min-height: 24px; gap: 6px; }
+  .acv-card__more { display: none; }
+  .acv-card .phone-card__caption-kicker { font-size: 0.56rem; letter-spacing: 0.05em; }
+  .acv-card__side { gap: 5px; }
+  .acv-card__type { padding: 3px 6px; font-size: 0.5rem; letter-spacing: 0.06em; }
+  .acv-card__fav { width: 24px; height: 24px; }
+  .acv-card__fav svg { width: 12px; height: 12px; }
+  .acv-card .phone-card__caption-row { min-height: 24px; gap: 6px; }
 
-  .ad-grid {
+  .acv-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }

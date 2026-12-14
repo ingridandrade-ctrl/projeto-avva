@@ -164,16 +164,16 @@ export default function CollectionPage() {
       />
 
       {loading ? (
-        <div className="ad-grid" aria-hidden="true">
+        <div className="acv-grid" aria-hidden="true">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="ad-skeleton" style={{ animationDelay: `${i * 120}ms` }} />
+            <div key={i} className="acv-skeleton" style={{ animationDelay: `${i * 120}ms` }} />
           ))}
         </div>
       ) : (
         <>
-          <div className="ad-grid">
+          <div className="acv-grid">
             {filteredAds.map((ad, i) => (
-              <div key={ad.id} className="ad-grid__item" style={{ animationDelay: `${i * 50}ms` }}>
+              <div key={ad.id} className="acv-grid__item" style={{ animationDelay: `${i * 50}ms` }}>
                 <AdCard
                   ad={ad}
                   seen={isSeen(ad.id)}
