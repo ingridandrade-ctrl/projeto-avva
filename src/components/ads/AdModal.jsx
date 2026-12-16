@@ -5,6 +5,7 @@ import CopyButton from '../ui/CopyButton'
 import AdaptPanel from './AdaptPanel'
 import { NICHE_LABELS, itemTypeLabel, isPage } from '../../lib/catalog'
 import { useActivity } from '../../hooks/useActivity'
+import { useConfigPublica, ligado, CHAVE_ADAPTAR_PAGINAS } from '../../lib/configPublica'
 import './AdModal.css'
 
 // Divide a análise em parágrafos legíveis: quebras de linha ou, se for um
@@ -33,6 +34,9 @@ export default function AdModal({
   onNavigate,
 }) {
   const { isSeen, toggleSeen, markSeen, markRecent } = useActivity()
+  // "Fazer a minha versão" nas páginas só aparece se estiver ligado no Hub (Conteúdo › Páginas)
+  const config = useConfigPublica()
+  const mostrarAdaptar = !isPage(ad) || ligado(config, CHAVE_ADAPTAR_PAGINAS)
   const touch = useRef(null)
 
   const index = list.findIndex(a => a.id === ad.id)
@@ -143,7 +147,7 @@ export default function AdModal({
             <p className="acv-modal__no-analysis">A análise {isPage(ad) ? 'desta página' : 'deste anúncio'} chega em breve.</p>
           )}
 
-          {paragraphs.length > 0 && <AdaptPanel ad={ad} collectionTitle={collectionTitle} collectionSlug={collectionSlug} />}
+          {paragraphs.length > 0 && mostrarAdaptar && <AdaptPanel ad={ad} collectionTitle={collectionTitle} collectionSlug={collectionSlug} />}
 
           <div className="acv-modal__actions">
             <button
