@@ -34,7 +34,7 @@ async function requireAdmin(req) {
 }
 
 const CAMPOS_VERSAO = ['id', 'codigo', 'nome', 'rota', 'status', 'preco', 'preco_de', 'preco_nota', 'reforco', 'checkout_url', 'o_que_muda', 'inicio', 'fim']
-const CONFIG_PUBLICA = new Set(['pixel_id', 'clarity_id'])
+const CONFIG_PUBLICA = new Set(['pixel_id', 'clarity_id', 'adaptar_paginas'])
 
 // O que muda numa versão e vale registrar na linha do tempo (Andamento > Alterações),
 // com o valor de antes e o de depois
