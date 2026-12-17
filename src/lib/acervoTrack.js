@@ -100,9 +100,9 @@ function nomeMeta(tipo, dados) {
 }
 
 // Devolve o id do evento. `aoResponder(resposta)` recebe o que o coletor respondeu (null se falhou).
-export function rastrear(tipo, dados = {}, { variante = '', agora = false, aoResponder = null } = {}) {
+export function rastrear(tipo, dados = {}, { variante = '', agora = false, aoResponder = null, id: idPronto = null, semPixel = false } = {}) {
   if (typeof window === 'undefined') return null
-  const id = uuid()
+  const id = idPronto || uuid()
   if (aoResponder) esperando.set(id, aoResponder)
   const utm = utmsAtuais()
   const { fbp, fbc, fbclid } = fbIds()
@@ -115,7 +115,7 @@ export function rastrear(tipo, dados = {}, { variante = '', agora = false, aoRes
   })
   // O mesmo id vai pro Pixel, pra API de Conversões deduplicar
   const nome = nomeMeta(tipo, dados)
-  if (nome && typeof window.fbq === 'function') {
+  if (nome && !semPixel && typeof window.fbq === 'function') {
     const custom = { ...PRODUTO, acervo_variante: variante, ...dados }
     if (nome === 'ClicouComprar' && dados.valor) { custom.value = Number(dados.valor); custom.currency = 'BRL' }
     try { window.fbq(PADRAO_META.has(nome) ? 'track' : 'trackCustom', nome, custom, { eventID: id }) } catch { /* ignora */ }

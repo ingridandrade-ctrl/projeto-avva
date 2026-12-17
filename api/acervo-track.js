@@ -70,11 +70,17 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
 
   const body = ler(req)
-  const lista = Array.isArray(body.eventos) ? body.eventos.slice(0, MAX_EVENTOS) : []
-  if (!lista.length) return res.status(400).json({ error: 'sem_eventos' })
-
   const ua = txt(req.headers['user-agent'], 300) || ''
   const ip = ipDoPedido(req)
+
+  // Só o veredito (pessoa ou robô), pedido pelo HTML antes da página carregar. Não grava nada.
+  if (body.verdito) {
+    const robo = ehRobo({ ip, ua })
+    return res.status(200).json(robo ? { ok: true, ignorado: robo } : { ok: true })
+  }
+
+  const lista = Array.isArray(body.eventos) ? body.eventos.slice(0, MAX_EVENTOS) : []
+  if (!lista.length) return res.status(400).json({ error: 'sem_eventos' })
   const geo = {
     cidade: txt(req.headers['x-vercel-ip-city'] && decodeURIComponent(String(req.headers['x-vercel-ip-city'])), 80),
     estado: txt(req.headers['x-vercel-ip-country-region'], 40),
