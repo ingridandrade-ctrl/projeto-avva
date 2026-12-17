@@ -660,7 +660,7 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
       <section className="lp-hero" id="topo" data-secao="hero">
         <div className="lp-hero__inner">
           <div className="lp-hero__logo">
-            <img className="lp-logomarca" src="/acervo/logo.webp" alt="acervo de anúncios" width="1140" height="970" fetchPriority="high" />
+            <img className="lp-logomarca" src="/acervo/logo.webp" alt="acervo de anúncios" width="600" height="511" fetchPriority="high" />
           </div>
           <h1 className="lp-hero__frase">
             Acesse a curadoria dos <br className="lp-br-d" />melhores anúncios do digital <br className="lp-br-d" />e crie os seus <em>em poucos&nbsp;cliques.</em>
@@ -700,11 +700,11 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
                 <div className="lp-mock" aria-hidden="true">
                   <div className="lp-laptop">
                     <div className="lp-laptop__screen">
-                      <img src="/acervo/tela-acervo.webp" alt="" width="1400" height="897" loading="lazy" />
+                      <img src="/acervo/tela-acervo.webp" alt="" width="1000" height="641" loading="lazy" />
                     </div>
                     <div className="lp-laptop__base" />
                   </div>
-                  <img className="lp-mock__celular" src="/acervo/mock-celular.png" alt="" width="1060" height="2150" loading="lazy" />
+                  <img className="lp-mock__celular" src="/acervo/mock-celular.webp" alt="" width="480" height="936" loading="lazy" />
                   <span className="lp-sticker lp-sticker--1">acervo vivo</span>
                 </div>
               )}
