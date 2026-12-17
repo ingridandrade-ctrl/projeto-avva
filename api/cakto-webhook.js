@@ -166,7 +166,11 @@ async function registrarAbandono(data) {
   if (error) console.error('acervo_eventos abandono', error)
 }
 
-// Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config,
+// Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config.
+// O event_id é o id do pedido, o mesmo que o Pixel da Cakto usa no Purchase do navegador: assim a Meta
+// junta os dois num evento só, e o Pixel da Cakto pode voltar (pelo InitiateCheckout) sem contar compra
+// em dobro. O Purchase da Cakto leva só o código da oferta em content_ids; as conversões na Meta filtram por oferta.
+// Antes:
 // depois de desmarcar Purchase no Pixel da Cakto (senão conta duas vezes). Vai com o nome e o
 // id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
 // fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
@@ -221,7 +225,7 @@ async function enviarPurchase(event, order) {
   const produto = order.product || {}
   const oferta = order.offer || {}
   await enviarEventosMeta([{
-    event_name: 'Purchase', event_id: `purchase:${order.id}`, event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
+    event_name: 'Purchase', event_id: String(order.id), event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
     event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
     custom_data: {
       content_name: produto.name || undefined,
