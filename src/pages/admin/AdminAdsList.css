@@ -362,3 +362,14 @@
   .admin-ads .admin-table tbody tr:hover td { background: transparent; }
   .admin-ads .admin-table__tags { flex-wrap: wrap; }
 }
+
+/* Interruptor da ferramenta "Fazer a minha versão" (só em Páginas) */
+.admin-ads__interruptor { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px 20px; margin: 4px 0 18px; }
+.admin-ads__interruptor strong { display: block; font-size: 0.98rem; color: var(--a-ink); margin-bottom: 4px; }
+.admin-ads__interruptor p { margin: 0; font-size: 0.86rem; color: var(--a-ink-3); max-width: 60ch; }
+.admin-ads__interruptor-erro { color: var(--a-danger) !important; margin-top: 6px !important; }
+.admin-ads__interruptor-acao { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.admin-ads__pill { padding: 4px 10px; border-radius: 100px; font-size: 0.74rem; font-weight: 700; }
+.admin-ads__pill--ok { background: rgba(47, 125, 79, 0.12); color: var(--a-ok); }
+.admin-ads__pill--off { background: var(--a-line-soft); color: var(--a-ink-3); }
+@media (max-width: 640px) { .admin-ads__interruptor { flex-direction: column; align-items: flex-start; } }

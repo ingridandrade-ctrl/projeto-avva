@@ -12,16 +12,16 @@ export default function AdCard({ ad, isFavorite, onToggleFavorite, onOpen, seen 
   const nicheList = (ad.niches || []).map(n => NICHE_LABELS[n] || n)
   // No celular só cabe o primeiro nicho; os outros ficam escondidos por CSS
   const niches = nicheList.length
-    ? <>{nicheList[0]}{nicheList.length > 1 && <span className="ad-card__more"> · {nicheList.slice(1).join(' · ')}</span>}</>
+    ? <>{nicheList[0]}{nicheList.length > 1 && <span className="acv-card__more"> · {nicheList.slice(1).join(' · ')}</span>}</>
     : null
   const media = itemTypeLabel(ad)
 
   const side = (
-    <span className="ad-card__side">
-      {media && <span className="ad-card__type">{media}</span>}
+    <span className="acv-card__side">
+      {media && <span className="acv-card__type">{media}</span>}
       <button
         type="button"
-        className={`ad-card__fav ${isFavorite ? 'ad-card__fav--active' : ''}`}
+        className={`acv-card__fav ${isFavorite ? 'acv-card__fav--active' : ''}`}
         onClick={e => { e.stopPropagation(); onToggleFavorite(ad.id) }}
         aria-label={isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
       >
@@ -44,7 +44,7 @@ export default function AdCard({ ad, isFavorite, onToggleFavorite, onOpen, seen 
       seen={seen}
       fallbackLabel={initial}
       textBelow
-      className={`ad-card ${seen ? 'ad-card--seen' : ''}`}
+      className={`acv-card ${seen ? 'acv-card--seen' : ''}`}
     />
   )
 }

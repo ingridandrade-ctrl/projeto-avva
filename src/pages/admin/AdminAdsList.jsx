@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth'
+import { acervoAdmin } from '../../lib/acervoAdminApi'
+import { CHAVE_ADAPTAR_PAGINAS } from '../../lib/configPublica'
 import { NICHE_LABELS, MEDIA_LABELS, objectiveLabelsFrom, NICHES, MEDIA_TYPES, PAGE_TYPES, PAGE_TYPE_LABELS, PAGE_MEDIA_TYPES, PAGE_NICHES, PAGES_SLUG, getCollectionStyle, belongsTo, collectionKindLabel, specialsFrom } from '../../lib/catalog'
 import { driveThumb, driveId } from '../../lib/drive'
 import Tag from '../../components/ui/Tag'
@@ -339,6 +342,8 @@ export default function AdminAdsList({ kind = 'anuncio' }) {
         </div>
       </div>
 
+      {ehPagina && <InterruptorAdaptar />}
+
       <div className="admin-ads__filters">
         <input
           type="search"
@@ -476,6 +481,51 @@ export default function AdminAdsList({ kind = 'anuncio' }) {
             ))}
           </div>
         )}
+    </div>
+  )
+}
+
+// Liga ou desliga a ferramenta "Fazer a minha versão" dentro das páginas (área das alunas).
+// Fica em acervo_config, chave pública, que o modal da aluna lê.
+function InterruptorAdaptar() {
+  const { session } = useAuth()
+  const [ligado, setLigado] = useState(null) // null = ainda carregando
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    if (!session) return
+    let vivo = true
+    acervoAdmin(session, 'config.get').then(out => {
+      if (!vivo) return
+      const item = (out.config || []).find(c => c.chave === CHAVE_ADAPTAR_PAGINAS)
+      setLigado(item?.valor === 'sim')
+    })
+    return () => { vivo = false }
+  }, [session])
+
+  async function trocar() {
+    const novo = !ligado
+    setSalvando(true); setErro('')
+    const out = await acervoAdmin(session, 'config.save', { chave: CHAVE_ADAPTAR_PAGINAS, valor: novo ? 'sim' : 'nao' })
+    setSalvando(false)
+    if (out.error) { setErro(out.error); return }
+    setLigado(novo)
+  }
+
+  return (
+    <div className="adm-card admin-ads__interruptor">
+      <div>
+        <strong>Ferramenta "Fazer a minha versão" nas páginas</strong>
+        <p>Com ela ligada, a aluna vê dentro de cada página o painel que monta o prompt pra IA escrever a versão dela. Desligada, a página mostra só a análise.</p>
+        {erro && <p className="admin-ads__interruptor-erro">{erro}</p>}
+      </div>
+      <div className="admin-ads__interruptor-acao">
+        <span className={`admin-ads__pill ${ligado ? 'admin-ads__pill--ok' : 'admin-ads__pill--off'}`}>{ligado === null ? '…' : ligado ? 'Ligada' : 'Desligada'}</span>
+        <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" onClick={trocar} disabled={ligado === null || salvando || !session}>
+          {salvando ? 'Salvando…' : ligado ? 'Desligar' : 'Ligar'}
+        </button>
+      </div>
     </div>
   )
 }

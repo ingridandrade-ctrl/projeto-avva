@@ -5,6 +5,7 @@ import CopyButton from '../ui/CopyButton'
 import AdaptPanel from './AdaptPanel'
 import { NICHE_LABELS, itemTypeLabel, isPage } from '../../lib/catalog'
 import { useActivity } from '../../hooks/useActivity'
+import { useConfigPublica, ligado, CHAVE_ADAPTAR_PAGINAS } from '../../lib/configPublica'
 import './AdModal.css'
 
 // Divide a análise em parágrafos legíveis: quebras de linha ou, se for um
@@ -33,6 +34,9 @@ export default function AdModal({
   onNavigate,
 }) {
   const { isSeen, toggleSeen, markSeen, markRecent } = useActivity()
+  // "Fazer a minha versão" nas páginas só aparece se estiver ligado no Hub (Conteúdo › Páginas)
+  const config = useConfigPublica()
+  const mostrarAdaptar = !isPage(ad) || ligado(config, CHAVE_ADAPTAR_PAGINAS)
   const touch = useRef(null)
 
   const index = list.findIndex(a => a.id === ad.id)
@@ -93,45 +97,45 @@ export default function AdModal({
   const seen = isSeen(ad.id)
 
   return (
-    <div className="ad-modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={ad.title}>
-      <div className="ad-modal__panel" onClick={e => e.stopPropagation()}>
-        <button className="ad-modal__close" onClick={onClose} aria-label="Fechar">
+    <div className="acv-modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={ad.title}>
+      <div className="acv-modal__panel" onClick={e => e.stopPropagation()}>
+        <button className="acv-modal__close" onClick={onClose} aria-label="Fechar">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
 
-        <div className="ad-modal__media" data-media={ad.media_type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <div className="ad-modal__phone">
+        <div className="acv-modal__media" data-media={ad.media_type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <div className="acv-modal__phone">
             <DriveEmbed key={ad.id} url={ad.drive_url} title={ad.title} mediaType={ad.media_type} page={isPage(ad)} />
           </div>
           {onNavigate && prev && (
-            <button type="button" className="ad-modal__arrow ad-modal__arrow--prev" onClick={() => onNavigate(prev)} aria-label="Anterior">
+            <button type="button" className="acv-modal__arrow acv-modal__arrow--prev" onClick={() => onNavigate(prev)} aria-label="Anterior">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
           )}
           {onNavigate && next && (
-            <button type="button" className="ad-modal__arrow ad-modal__arrow--next" onClick={() => onNavigate(next)} aria-label="Próximo">
+            <button type="button" className="acv-modal__arrow acv-modal__arrow--next" onClick={() => onNavigate(next)} aria-label="Próximo">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           )}
         </div>
 
-        <div className="ad-modal__content">
-          <div className="ad-modal__handle" aria-hidden="true" />
-          <div className="ad-modal__topline">
-            {collectionTitle && <span className="ad-modal__eyebrow">{collectionTitle}</span>}
+        <div className="acv-modal__content">
+          <div className="acv-modal__handle" aria-hidden="true" />
+          <div className="acv-modal__topline">
+            {collectionTitle && <span className="acv-modal__eyebrow">{collectionTitle}</span>}
             {index >= 0 && list.length > 1 && (
-              <span className="ad-modal__position">{index + 1} de {list.length}</span>
+              <span className="acv-modal__position">{index + 1} de {list.length}</span>
             )}
           </div>
-          <h2 className="ad-modal__title">{ad.title}</h2>
+          <h2 className="acv-modal__title">{ad.title}</h2>
 
-          <div className="ad-modal__tags">
+          <div className="acv-modal__tags">
             {itemTypeLabel(ad) && <Tag type="teal">{itemTypeLabel(ad)}</Tag>}
             {(ad.niches || []).map(n => <Tag key={n}>{NICHE_LABELS[n] || n}</Tag>)}
           </div>
 
           {paragraphs.length > 0 ? (
-            <section className="ad-modal__analysis">
+            <section className="acv-modal__analysis">
               <h3>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
                 Por que funciona
@@ -140,15 +144,15 @@ export default function AdModal({
               <CopyButton text={ad.analysis} label="Copiar análise" />
             </section>
           ) : (
-            <p className="ad-modal__no-analysis">A análise {isPage(ad) ? 'desta página' : 'deste anúncio'} chega em breve.</p>
+            <p className="acv-modal__no-analysis">A análise {isPage(ad) ? 'desta página' : 'deste anúncio'} chega em breve.</p>
           )}
 
-          {paragraphs.length > 0 && <AdaptPanel ad={ad} collectionTitle={collectionTitle} collectionSlug={collectionSlug} />}
+          {paragraphs.length > 0 && mostrarAdaptar && <AdaptPanel ad={ad} collectionTitle={collectionTitle} collectionSlug={collectionSlug} />}
 
-          <div className="ad-modal__actions">
+          <div className="acv-modal__actions">
             <button
               type="button"
-              className={`ad-modal__pill ${seen ? 'ad-modal__pill--on' : ''}`}
+              className={`acv-modal__pill ${seen ? 'acv-modal__pill--on' : ''}`}
               onClick={() => toggleSeen(ad.id)}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -156,7 +160,7 @@ export default function AdModal({
             </button>
             <button
               type="button"
-              className={`ad-modal__pill ad-modal__pill--fav ${isFavorite ? 'ad-modal__pill--on' : ''}`}
+              className={`acv-modal__pill acv-modal__pill--fav ${isFavorite ? 'acv-modal__pill--on' : ''}`}
               onClick={() => onToggleFavorite(ad.id)}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill={isFavorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>

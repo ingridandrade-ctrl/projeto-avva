@@ -1108,34 +1108,34 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
         const paragrafos = a.analysis.split(/\n+/).map(t => t.trim()).filter(Boolean)
         const ir = passo => setAnaliseAberta((analiseAberta + passo + ESPIADINHA.length) % ESPIADINHA.length)
         return createPortal(
-          <div className="ad-modal lp-admodal" role="dialog" aria-modal="true" aria-label={a.title} onPointerDown={e => { if (e.target === e.currentTarget) fecharAnalise() }}>
-            <div key={a.id} className="ad-modal__panel">
-              <button ref={fecharRef} type="button" className="ad-modal__close" onClick={() => fecharAnalise()} aria-label="Fechar">
+          <div className="acv-modal lp-admodal" role="dialog" aria-modal="true" aria-label={a.title} onPointerDown={e => { if (e.target === e.currentTarget) fecharAnalise() }}>
+            <div key={a.id} className="acv-modal__panel">
+              <button ref={fecharRef} type="button" className="acv-modal__close" onClick={() => fecharAnalise()} aria-label="Fechar">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
-              <div className="ad-modal__media" data-media={a.media_type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-                <div className="ad-modal__phone">
+              <div className="acv-modal__media" data-media={a.media_type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                <div className="acv-modal__phone">
                   <DriveEmbed key={a.id} url={a.drive_url} title={a.title} mediaType={a.media_type} />
                 </div>
-                <button type="button" className="ad-modal__arrow ad-modal__arrow--prev" onClick={() => ir(-1)} aria-label="Anterior">
+                <button type="button" className="acv-modal__arrow acv-modal__arrow--prev" onClick={() => ir(-1)} aria-label="Anterior">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
-                <button type="button" className="ad-modal__arrow ad-modal__arrow--next" onClick={() => ir(1)} aria-label="Próximo">
+                <button type="button" className="acv-modal__arrow acv-modal__arrow--next" onClick={() => ir(1)} aria-label="Próximo">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
               </div>
-              <div className="ad-modal__content">
-                <div className="ad-modal__handle" aria-hidden="true" />
-                <div className="ad-modal__topline">
-                  <span className="ad-modal__eyebrow">{a.colecao}</span>
-                  <span className="ad-modal__position">{analiseAberta + 1} de {ESPIADINHA.length}</span>
+              <div className="acv-modal__content">
+                <div className="acv-modal__handle" aria-hidden="true" />
+                <div className="acv-modal__topline">
+                  <span className="acv-modal__eyebrow">{a.colecao}</span>
+                  <span className="acv-modal__position">{analiseAberta + 1} de {ESPIADINHA.length}</span>
                 </div>
-                <h2 className="ad-modal__title">{a.title}</h2>
-                <div className="ad-modal__tags">
+                <h2 className="acv-modal__title">{a.title}</h2>
+                <div className="acv-modal__tags">
                   {itemTypeLabel(a) && <Tag type="teal">{itemTypeLabel(a)}</Tag>}
                   {a.niches.map(n => <Tag key={n}>{NICHE_LABELS[n] || n}</Tag>)}
                 </div>
-                <section className="ad-modal__analysis">
+                <section className="acv-modal__analysis">
                   <h3>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
                     Por que funciona
