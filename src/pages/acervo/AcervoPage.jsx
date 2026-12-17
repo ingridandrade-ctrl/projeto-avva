@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { rastrear, carregarPixel, carregarClarity, linkCheckout } from '../../lib/acervoTrack'
+import { rastrear, pixelEvento, carregarPixel, carregarClarity, linkCheckout } from '../../lib/acervoTrack'
 import { COLLECTIONS, NICHE_LABELS, itemTypeLabel } from '../../lib/catalog'
 import { TIPOS, TONS, DESTINOS } from '../../lib/adaptar'
 import DriveEmbed from '../../components/ads/DriveEmbed'
@@ -543,15 +543,26 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
 
   // Pixel e visita: espera o banco responder (até 1,5 s) pra visita sair com o mesmo id nos dois lados.
   // Se o banco demorar ou falhar, a visita é registrada mesmo assim.
+  // A visita vai primeiro pro coletor; ele diz se é pessoa ou robô da Meta (revisão de anúncio).
+  // Só pra pessoa a gente carrega o Pixel e o Clarity, e o PageView do navegador sai com o mesmo
+  // id do servidor. Se o coletor não responder em 2,5 s, assume pessoa.
   const visitaRef = useRef(false)
   useEffect(() => {
     if (visitaRef.current) return
     const registrar = () => {
       if (visitaRef.current) return
       visitaRef.current = true
-      if (pixel) carregarPixel(pixel)
-      if (clarity) carregarClarity(clarity)
-      rastrear('page_view', {}, { variante })
+      let decidido = false
+      const liberar = (resposta) => {
+        if (decidido) return
+        decidido = true
+        if (resposta && resposta.ignorado) return
+        if (pixel) carregarPixel(pixel)
+        if (clarity) carregarClarity(clarity)
+        pixelEvento('page_view', idVisita, {}, variante)
+      }
+      const idVisita = rastrear('page_view', {}, { variante, agora: true, aoResponder: liberar })
+      setTimeout(() => liberar(null), 2500)
     }
     if (versao !== null) { registrar(); return }
     const t = setTimeout(registrar, 1500)

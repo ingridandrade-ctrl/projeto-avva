@@ -11,6 +11,7 @@
 // Quais eventos vão pra Meta e com que nome está em lib/metaCapi.js.
 import { createClient } from '@supabase/supabase-js'
 import { nomeMeta, PRODUTO_ACERVO, hashear, cidadeMeta, limpar, enviarEventosMeta } from '../lib/metaCapi.js'
+import { ehRobo } from '../lib/robos.js'
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
@@ -79,6 +80,11 @@ export default async function handler(req, res) {
     estado: txt(req.headers['x-vercel-ip-country-region'], 40),
     pais: txt(req.headers['x-vercel-ip-country'], 8),
   }
+
+  // Robô da Meta (revisão de anúncio, checagem de link): não grava, não manda pra Meta.
+  // A página recebe `ignorado` e segura o Pixel e o Clarity pra ele também não contar.
+  const robo = ehRobo({ ip, ua })
+  if (robo) return res.status(200).json({ ok: true, ignorado: robo, gravados: 0 })
 
   const linhas = []
   for (const e of lista) {
