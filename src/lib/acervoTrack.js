@@ -64,19 +64,26 @@ export function fbIds() {
 
 let fila = []
 let timer = null
+// Quem quer saber a resposta do coletor (ex.: a visita, pra decidir se carrega o Pixel)
+const esperando = new Map()
 
 function enviar() {
   if (!fila.length) return
   const lote = fila
   fila = []
   const corpo = JSON.stringify({ eventos: lote })
+  const callbacks = lote.map(e => esperando.get(e.id)).filter(Boolean)
+  lote.forEach(e => esperando.delete(e.id))
   try {
-    if (navigator.sendBeacon) {
+    // Sem ninguém esperando resposta, o beacon é mais seguro (sobrevive ao fechar da aba)
+    if (!callbacks.length && navigator.sendBeacon) {
       const ok = navigator.sendBeacon('/api/acervo-track', new Blob([corpo], { type: 'application/json' }))
       if (ok) return
     }
-    fetch('/api/acervo-track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corpo, keepalive: true }).catch(() => {})
-  } catch { /* rastreio nunca pode quebrar a página */ }
+    fetch('/api/acervo-track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corpo, keepalive: true })
+      .then(r => r.json()).catch(() => null)
+      .then(resposta => callbacks.forEach(cb => { try { cb(resposta) } catch { /* ignora */ } }))
+  } catch { callbacks.forEach(cb => { try { cb(null) } catch { /* ignora */ } }) }
 }
 
 // Nome de cada evento na Meta. Eventos padrão vão com fbq('track'); os nossos, com fbq('trackCustom').
@@ -92,9 +99,11 @@ function nomeMeta(tipo, dados) {
   return null
 }
 
-export function rastrear(tipo, dados = {}, { variante = '', agora = false } = {}) {
-  if (typeof window === 'undefined') return
+// Devolve o id do evento. `aoResponder(resposta)` recebe o que o coletor respondeu (null se falhou).
+export function rastrear(tipo, dados = {}, { variante = '', agora = false, aoResponder = null } = {}) {
+  if (typeof window === 'undefined') return null
   const id = uuid()
+  if (aoResponder) esperando.set(id, aoResponder)
   const utm = utmsAtuais()
   const { fbp, fbc, fbclid } = fbIds()
   fila.push({
@@ -114,6 +123,15 @@ export function rastrear(tipo, dados = {}, { variante = '', agora = false } = {}
   clearTimeout(timer)
   if (agora) enviar()
   else timer = setTimeout(enviar, 800)
+  return id
+}
+
+// Manda pro Pixel do navegador um evento que já foi pro servidor com esse id (a Meta junta os dois)
+export function pixelEvento(tipo, id, dados = {}, variante = '') {
+  const nome = nomeMeta(tipo, dados)
+  if (!nome || !id || typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  const custom = { ...PRODUTO, acervo_variante: variante, ...dados }
+  try { window.fbq(PADRAO_META.has(nome) ? 'track' : 'trackCustom', nome, custom, { eventID: id }) } catch { /* ignora */ }
 }
 
 // Garante que o que ficou na fila sai quando a pessoa fecha ou troca de aba
