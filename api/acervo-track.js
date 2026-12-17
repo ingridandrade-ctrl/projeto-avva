@@ -83,8 +83,7 @@ export default async function handler(req, res) {
 
   // Robô da Meta (revisão de anúncio, checagem de link): não grava, não manda pra Meta.
   // A página recebe `ignorado` e segura o Pixel e o Clarity pra ele também não contar.
-  const deAnuncio = lista.some(e => e && e.fbclid)
-  const robo = ehRobo({ ip, ua, pais: geo.pais, deAnuncio })
+  const robo = ehRobo({ ip, ua })
   if (robo) return res.status(200).json({ ok: true, ignorado: robo, gravados: 0 })
 
   const linhas = []
