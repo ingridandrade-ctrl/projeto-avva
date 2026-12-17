@@ -520,8 +520,12 @@ function useVersaoDoAdmin(variante) {
     }).catch(() => { if (vivo) setVersao(false) })
     return () => { vivo = false }
   }, [variante])
-  return { versao, pixel: config.pixel_id || '', clarity: config.clarity_id || '' }
+  // Pixel e Clarity têm um padrão no código pra não esperar o banco: a visita e o PageView
+  // saem assim que a página abre. O admin continua mandando quando preenchido.
+  return { versao, pixel: config.pixel_id || PIXEL_PADRAO, clarity: config.clarity_id || CLARITY_PADRAO }
 }
+const PIXEL_PADRAO = '1865916594560287'
+const CLARITY_PADRAO = 'zoe6bbqypn'
 
 // `oferta` sobrescreve preço, preço cheio, etiqueta, reforço e checkout por rota.
 // `variante` identifica a versão no teste A/B: vai no utm_content do checkout e nos eventos.
@@ -541,33 +545,27 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
     window.dataLayer.push({ event: 'acervo_page_view', acervo_variante: variante })
   }, [variante])
 
-  // Pixel e visita: espera o banco responder (até 1,5 s) pra visita sair com o mesmo id nos dois lados.
-  // Se o banco demorar ou falhar, a visita é registrada mesmo assim.
-  // A visita vai primeiro pro coletor; ele diz se é pessoa ou robô da Meta (revisão de anúncio).
-  // Só pra pessoa a gente carrega o Pixel e o Clarity, e o PageView do navegador sai com o mesmo
-  // id do servidor. Se o coletor não responder em 2,5 s, assume pessoa.
+  // Visita e Pixel: a visita vai pro coletor assim que a página abre, sem esperar o banco.
+  // O coletor diz se é pessoa ou robô da Meta (revisão de anúncio). Só pra pessoa a gente
+  // carrega o Pixel e o Clarity, e o PageView do navegador sai com o mesmo id do servidor.
+  // Se o coletor não responder em 2,5 s, assume pessoa. Quanto antes o PageView sai, mais
+  // cedo a Meta conta a "visita na página" de quem clicou no anúncio.
   const visitaRef = useRef(false)
   useEffect(() => {
     if (visitaRef.current) return
-    const registrar = () => {
-      if (visitaRef.current) return
-      visitaRef.current = true
-      let decidido = false
-      const liberar = (resposta) => {
-        if (decidido) return
-        decidido = true
-        if (resposta && resposta.ignorado) return
-        if (pixel) carregarPixel(pixel)
-        if (clarity) carregarClarity(clarity)
-        pixelEvento('page_view', idVisita, {}, variante)
-      }
-      const idVisita = rastrear('page_view', {}, { variante, agora: true, aoResponder: liberar })
-      setTimeout(() => liberar(null), 2500)
+    visitaRef.current = true
+    let decidido = false
+    const liberar = (resposta) => {
+      if (decidido) return
+      decidido = true
+      if (resposta && resposta.ignorado) return
+      if (pixel) carregarPixel(pixel)
+      if (clarity) carregarClarity(clarity)
+      pixelEvento('page_view', idVisita, {}, variante)
     }
-    if (versao !== null) { registrar(); return }
-    const t = setTimeout(registrar, 1500)
-    return () => clearTimeout(t)
-  }, [versao, pixel, clarity, variante])
+    const idVisita = rastrear('page_view', {}, { variante, agora: true, aoResponder: liberar })
+    setTimeout(() => liberar(null), 2500)
+  }, [pixel, clarity, variante])
 
   // Até onde a pessoa chegou: cada seção conta uma vez por visita
   useEffect(() => {
