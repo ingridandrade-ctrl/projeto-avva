@@ -26,6 +26,39 @@
     <meta name="twitter:title" content="Acervo de Anúncios — AVVA Hub" />
     <meta name="twitter:description" content="Anúncios validados, organizados por objetivo, com a análise do porquê funcionam. Acesso imediato." />
     <meta name="twitter:image" content="https://metodoavva.com/og-acervo.png" />
+    <script>
+      // Página de vendas do Acervo: pergunta ao coletor se é pessoa ou robô da Meta assim que o HTML
+      // chega, antes de qualquer código da página. Pra pessoa, carrega o Pixel e manda o PageView na hora,
+      // com um id que a página reaproveita no evento do servidor (a Meta junta os dois).
+      // Quanto antes esse PageView sai, mais cedo a Meta conta a visita de quem clicou no anúncio.
+      (function () {
+        try {
+          if (!/^\/acervo-de-anuncios/.test(location.pathname)) return
+          var PIXEL = '1865916594560287'
+          var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+          var visita = { id: id, decidido: false, pixel: false }
+          window.__acervoVisita = visita
+          var liberar = function (resposta) {
+            if (visita.decidido) return
+            visita.decidido = true
+            visita.robo = !!(resposta && resposta.ignorado)
+            if (visita.robo) return
+            !(function (f, b, e, v, n, t, s) {
+              if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }
+              if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []
+              t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s)
+            })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
+            window.fbq('init', PIXEL)
+            window.fbq('track', 'PageView', { content_name: 'Acervo de Anúncios', content_ids: ['acervo-anuncios'], content_type: 'product' }, { eventID: id })
+            visita.pixel = true
+          }
+          visita.verdito = fetch('/api/acervo-track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"verdito":true}' })
+            .then(function (r) { return r.json() }).catch(function () { return null })
+          visita.verdito.then(liberar)
+          setTimeout(function () { liberar(null) }, 2500)
+        } catch (e) { /* rastreio nunca pode quebrar a página */ }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

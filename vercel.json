@@ -67,6 +67,15 @@
       ]
     },
     {
+      "source": "/acervo-de-an(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
       "source": "/acervo",
       "headers": [
         {
