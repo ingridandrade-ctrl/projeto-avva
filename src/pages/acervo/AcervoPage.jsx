@@ -554,6 +554,14 @@ export default function AcervoPage({ oferta: ofertaProp, variante = '1' }) {
   useEffect(() => {
     if (visitaRef.current) return
     visitaRef.current = true
+    const doHtml = window.__acervoVisita
+    if (doHtml && doHtml.verdito) {
+      // O HTML já pediu o veredito e, pra pessoa, já carregou o Pixel e mandou o PageView com esse id.
+      // Aqui só manda o evento do servidor com o mesmo id e liga o Clarity.
+      rastrear('page_view', {}, { variante, agora: true, id: doHtml.id, semPixel: true })
+      doHtml.verdito.then(r => { if (!(r && r.ignorado)) { if (pixel && !doHtml.pixel) carregarPixel(pixel); if (clarity) carregarClarity(clarity) } })
+      return
+    }
     let decidido = false
     const liberar = (resposta) => {
       if (decidido) return
