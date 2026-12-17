@@ -114,15 +114,12 @@ export default async function handler(req, res) {
   }
   if (!linhas.length) return res.status(400).json({ error: 'eventos_invalidos' })
 
-  const { error } = await supabase.from('acervo_eventos').insert(linhas)
-  if (error) console.error('acervo_eventos insert', error)
+  // Banco e Meta em paralelo: a página espera essa resposta pra carregar o Pixel
+  const [gravacao, meta] = await Promise.all([
+    supabase.from('acervo_eventos').insert(linhas),
+    enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua, geo }).catch(err => { console.error('meta capi error', err); return null }),
+  ])
+  if (gravacao.error) console.error('acervo_eventos insert', gravacao.error)
 
-  let meta = null
-  try {
-    meta = await enviarParaMeta(lista.filter(e => e && TIPOS.has(e.tipo) && e.id), { ip, ua, geo })
-  } catch (err) {
-    console.error('meta capi error', err)
-  }
-
-  return res.status(200).json({ ok: !error, gravados: linhas.length, meta })
+  return res.status(200).json({ ok: !gravacao.error, gravados: linhas.length, meta })
 }
