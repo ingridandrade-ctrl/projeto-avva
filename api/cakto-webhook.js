@@ -160,19 +160,34 @@ async function registrarVenda(event, order) {
 // Abandono de checkout vira um evento do rastreio (não existe pedido)
 async function registrarAbandono(data) {
   const { error } = await supabase.from('acervo_eventos').insert({
-    tipo: 'checkout_abandono',
+    tipo: 'checkout_abandono', visitante: data?.sck || null, variante: varianteDe(data) || null,
+    utm_source: data?.utm_source || null, utm_medium: data?.utm_medium || null, utm_campaign: data?.utm_campaign || null,
+    utm_term: data?.utm_term || null, utm_content: data?.utm_content || null, fbp: data?.fbp || null, fbc: data?.fbc || null,
     dados: { email: normalizeEmail(data?.customerEmail) || null, nome: data?.customerName || null, oferta: data?.offer?.name || null, checkout_url: data?.checkoutUrl || null, criado_em: data?.createdAt || null },
   })
   if (error) console.error('acervo_eventos abandono', error)
 }
 
+// O abandono chega sem sck, sem UTM e sem fbc/fbp: a Cakto só manda a URL do checkout. Mas a URL
+// carrega tudo isso, porque a nossa página põe sck e fbclid no link. Lê de lá o que faltar.
+// Vale pros pedidos também, caso algum campo venha vazio.
+const CAMPOS_URL = ['sck', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']
+function completarPelaUrlDoCheckout(order) {
+  if (!order?.checkoutUrl) return order
+  let params
+  try { params = new URL(order.checkoutUrl).searchParams } catch { return order }
+  const out = { ...order }
+  for (const campo of CAMPOS_URL) if (!out[campo] && params.get(campo)) out[campo] = params.get(campo)
+  const fbclid = params.get('fbclid')
+  if (!out.fbc && fbclid) out.fbc = `fb.1.${Date.parse(order.createdAt) || Date.now()}.${fbclid}`
+  return out
+}
+
 // Purchase pelo nosso servidor: liga com a chave purchase_servidor = 'sim' em acervo_config.
-// O event_id é o id do pedido, o mesmo que o Pixel da Cakto usa no Purchase do navegador: assim a Meta
-// junta os dois num evento só, e o Pixel da Cakto pode voltar (pelo InitiateCheckout) sem contar compra
-// em dobro. O Purchase da Cakto leva só o código da oferta em content_ids; as conversões na Meta filtram por oferta.
-// Antes:
-// depois de desmarcar Purchase no Pixel da Cakto (senão conta duas vezes). Vai com o nome e o
-// id do produto em content_name/content_ids, então a regra da conversão na Meta não depende da oferta.
+// O event_id é o id do pedido, o mesmo que o Pixel da Cakto usaria no Purchase do navegador: se um dia
+// ele for ligado, a Meta junta os dois num evento só. Hoje o checkout não tem Pixel, e este é o único Purchase.
+// Vai com o nome e o id do produto em content_name/content_ids, então a regra da conversão na Meta
+// ("Compra Acervo", "Compra Planilha") não depende da oferta.
 // fbp e fbc: a Cakto devolve o que o Pixel dela gravou no checkout. Sem Pixel lá, vêm vazios,
 // então completa com o que a nossa página guardou da visitante (pelo sck = id da visitante).
 // Versão da página: a registrada na visita; senão, o utm_content só se for o número de uma versão (1, 2…)
@@ -239,9 +254,11 @@ async function enviarPurchase(event, order) {
 
 // Etapas do checkout que só a Cakto enxerga viram eventos da Meta pelo servidor,
 // com os dados que ela devolve (email, telefone, nome, fbp, fbc, sck):
-//   CheckoutCarregou  o checkout abriu de fato (qualquer sinal do pedido, inclusive abandono)
-//   AddPaymentInfo    a pessoa preencheu o pagamento (Pix gerado, cartão recusado ou aprovado)
-// O Purchase fica com o Pixel da própria Cakto. Cada etapa sai uma vez por pedido.
+//   PreencheuCheckout  a pessoa digitou nome e e-mail (qualquer sinal do pedido, inclusive abandono;
+//                      a Cakto só avisa o abandono depois que a pessoa se identificou)
+//   AddPaymentInfo     a pessoa preencheu o pagamento (Pix gerado, cartão recusado ou aprovado)
+// Quem abriu o checkout e saiu sem digitar não gera webhook nenhum: aparece só no InitiateCheckout
+// da página (o clique em comprar). Cada etapa sai uma vez por pedido.
 async function rastrearCheckoutNaMeta(event, order) {
   if (!order) return
   // O order bump chega como pedido separado, com offer_type diferente de 'main'. Vira só o evento
@@ -266,13 +283,13 @@ async function rastrearCheckoutNaMeta(event, order) {
   const user_data = userDataDoPedido(order)
   const custom = { ...PRODUTO_ACERVO, acervo_variante: varianteDe(order), value: Number(order.amount) || undefined, currency: 'BRL' }
   const base = { event_time: segundos(order.createdAt), action_source: 'website', event_source_url: order.checkoutUrl || URL_PAGINA, user_data, custom_data: custom }
-  const data = [{ ...base, event_name: 'CheckoutCarregou', event_id: `cc:${chave}` }]
+  const data = [{ ...base, event_name: 'PreencheuCheckout', event_id: `cc:${chave}` }]
   if (!abandono) data.push({ ...base, event_name: 'AddPaymentInfo', event_id: `api:${chave}` })
   await enviarEventosMeta(data, { supabase })
 
   // No nosso painel, a jornada da visitante ganha a etapa do checkout
   await supabase.from('acervo_eventos').insert({
-    tipo: 'checkout_carregou', visitante: order.sck || null, variante: varianteDe(order) || null,
+    tipo: 'checkout_preenchido', visitante: order.sck || null, variante: varianteDe(order) || null,
     utm_source: order.utm_source || null, utm_medium: order.utm_medium || null, utm_campaign: order.utm_campaign || null,
     utm_term: order.utm_term || null, utm_content: order.utm_content || null, fbp: order.fbp || null, fbc: order.fbc || null,
     dados: { pedido: order.id || null, evento: event, abandono },
@@ -461,14 +478,16 @@ export default async function handler(req, res) {
     const linhas = []
     for (const order of orders) {
       if (event === 'checkout_abandonment') {
-        await registrarAbandono(order)
-        // Completa com fbp, IP e navegador da visita, senão o CheckoutCarregou sai sem eles
-        await rastrearCheckoutNaMeta(event, await completarFbDaVisitante(order))
+        // Completa sck, UTMs e fbc pela URL do checkout, e depois fbp, IP e navegador pela visita,
+        // senão o abandono e o PreencheuCheckout saem sem identificação nenhuma
+        const abandono = await completarFbDaVisitante(completarPelaUrlDoCheckout(order))
+        await registrarAbandono(abandono)
+        await rastrearCheckoutNaMeta(event, abandono)
         results.push(await handleAbandonment(order))
         continue
       }
       if (!order?.id) continue
-      const pedido = await completarFbDaVisitante(order)
+      const pedido = await completarFbDaVisitante(completarPelaUrlDoCheckout(order))
       await registrarVenda(event, pedido)
       if (['purchase_approved', 'pix_gerado', 'purchase_refused'].includes(event)) {
         await rastrearCheckoutNaMeta(event, pedido)

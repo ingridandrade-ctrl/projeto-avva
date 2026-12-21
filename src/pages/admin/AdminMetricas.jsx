@@ -135,7 +135,7 @@ export default function AdminMetricas() {
                         <strong>{pct(v.vendas, v.visitantes)}</strong>
                         <small>{inteiro(v.vendas)} venda{v.vendas === 1 ? '' : 's'} de {inteiro(v.visitantes)} visitantes</small>
                         <div className="mt__mini-funil" aria-hidden="true">
-                          {[v.visitantes, v.chegaram_no_preco, v.clicaram_comprar, v.abriram_checkout, v.vendas].map((n, i) => <i key={i} style={{ height: `${Math.max(6, (100 * n) / Math.max(1, v.visitantes))}%` }} />)}
+                          {[v.visitantes, v.chegaram_no_preco, v.clicaram_comprar, v.preencheram_checkout, v.vendas].map((n, i) => <i key={i} style={{ height: `${Math.max(6, (100 * n) / Math.max(1, v.visitantes))}%` }} />)}
                         </div>
                         <dl>
                           <div><dt>Chegaram no preço</dt><dd>{pct(v.chegaram_no_preco, v.visitantes)}</dd></div>
@@ -182,7 +182,8 @@ export default function AdminMetricas() {
                   <li><b>{inteiro(r.abandonos)}</b><span>abandonos de checkout</span></li>
                   <li><b>{inteiro(r.pendentes)}</b><span>Pix pendentes</span></li>
                   <li><b>{inteiro(r.reembolsos)}</b><span>reembolsos ou chargebacks</span></li>
-                  <li><b>{inteiro(r.abriram_checkout)}</b><span>abriram o checkout</span></li>
+                  <li><b>{inteiro(r.preencheram_checkout)}</b><span>preencheram o checkout</span></li>
+                  <li><b>{inteiro(r.sairam_sem_preencher)}</b><span>clicaram em comprar e saíram do checkout sem preencher</span></li>
                 </ul>
               </div>
             </section>
@@ -277,7 +278,7 @@ function Kpi({ n, rotulo, sub, delta, destaque }) {
 const REFERENCIAS = {
   preco: { min: 40, max: 60, texto: 'mercado 40 a 60%', dica: 'Quantos chegam na metade de uma página de vendas' },
   clique: { min: 5, max: 10, texto: 'mercado 5 a 10%', dica: 'Quantos visitantes clicam no botão de comprar (sobre todos os visitantes)' },
-  checkout: null,
+  checkout: null, // preencheram nome e e-mail no checkout; quem abre e sai sem digitar fica entre o clique e aqui
   compra: { min: 30, max: 50, texto: 'mercado 30 a 50%', dica: 'Quantos concluem o checkout; o abandono médio no e-commerce é de 70%' },
   geral: { min: 2, max: 4, texto: 'low ticket em tráfego frio: 2 a 4% · acima de 5% é excelente', dica: 'Página de vendas direta de produto até uns R$ 300, com tráfego de anúncio' },
 }
@@ -289,7 +290,7 @@ function Funil({ r }) {
     { rotulo: 'Visitantes', n: r.visitantes, ref: null },
     { rotulo: 'Chegaram no preço', n: r.chegaram_no_preco, ref: REFERENCIAS.preco },
     { rotulo: 'Clicaram em comprar', n: r.clicaram_comprar, ref: REFERENCIAS.clique, sobreBase: true },
-    { rotulo: 'Abriram o checkout', n: r.abriram_checkout || 0, ref: REFERENCIAS.checkout },
+    { rotulo: 'Preencheram o checkout', n: r.preencheram_checkout || 0, ref: REFERENCIAS.checkout },
     { rotulo: 'Compraram', n: r.vendas, ref: REFERENCIAS.compra },
   ]
   // Largura de cada camada: escala suave (raiz quadrada) pra ponta não sumir quando
