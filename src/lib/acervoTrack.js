@@ -89,13 +89,13 @@ function enviar() {
 // Nome de cada evento na Meta. Eventos padrão vão com fbq('track'); os nossos, com fbq('trackCustom').
 // Só duas seções vão pra Meta (as outras ficam no nosso painel). O mesmo mapa vive em lib/metaCapi.js.
 const SECOES_META = { 'o-que-encontra': 'ViewContent', preco: 'SecaoPreco' }
-const PADRAO_META = new Set(['PageView', 'ViewContent'])
+const PADRAO_META = new Set(['PageView', 'ViewContent', 'InitiateCheckout'])
 const PRODUTO = { content_name: 'Acervo de Anúncios', content_ids: ['acervo-anuncios'], content_type: 'product' }
 function nomeMeta(tipo, dados) {
   if (tipo === 'page_view') return 'PageView'
   if (tipo === 'secao_vista') return SECOES_META[dados.secao] || null
   if (tipo === 'espiadinha_aberta') return 'EspiadinhaAberta'
-  if (tipo === 'checkout_click') return 'ClicouComprar'
+  if (tipo === 'checkout_click') return 'InitiateCheckout'
   return null
 }
 
@@ -117,7 +117,7 @@ export function rastrear(tipo, dados = {}, { variante = '', agora = false, aoRes
   const nome = nomeMeta(tipo, dados)
   if (nome && !semPixel && typeof window.fbq === 'function') {
     const custom = { ...PRODUTO, acervo_variante: variante, ...dados }
-    if (nome === 'ClicouComprar' && dados.valor) { custom.value = Number(dados.valor); custom.currency = 'BRL' }
+    if (nome === 'InitiateCheckout' && dados.valor) { custom.value = Number(dados.valor); custom.currency = 'BRL' }
     try { window.fbq(PADRAO_META.has(nome) ? 'track' : 'trackCustom', nome, custom, { eventID: id }) } catch { /* ignora */ }
   }
   clearTimeout(timer)

@@ -90,7 +90,7 @@
 .mt__funil-passos { list-style: none; margin: 0; padding: 0; position: relative; }
 .mt__funil-passos li { display: grid; grid-template-columns: 34% 28% 38%; height: 60px; align-items: center; animation: mtSobe 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(120ms + var(--i) * 70ms); }
 .mt__funil-esq { grid-column: 1; padding-right: 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
-.mt__funil-esq span { font-size: 0.82rem; color: var(--a-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt__funil-esq span { font-size: 0.82rem; color: var(--a-ink-3); line-height: 1.15; }
 .mt__funil-esq strong { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .mt__funil-dir { grid-column: 3; padding-left: 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
 .mt__funil-dir b { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -135,6 +135,8 @@
 .mt__disp { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
 .mt__sinais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
 .mt__sinais li { padding: 12px 14px; border-radius: 14px; background: var(--a-bg); }
+/* Com número ímpar de sinais, o último ocupa a linha inteira em vez de ficar órfão */
+.mt__sinais li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .mt__sinais b { display: block; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
 .mt__sinais span { display: block; margin-top: 4px; font-size: 0.78rem; color: var(--a-ink-3); }
 
