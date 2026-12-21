@@ -28,6 +28,8 @@ import { createClient } from '@supabase/supabase-js'
 import { formataVencimento } from '../lib/emails/acervo.js'
 import { emailsDoGatilho } from '../lib/emails/carregar.js'
 import { PRODUTO_ACERVO, URL_PAGINA, userDataDoPedido, enviarEventosMeta, segundos } from '../lib/metaCapi.js'
+import { listarPedidos } from '../lib/caktoApi.js'
+import { ehPrincipal, bumpsDaCompra, filtroDaCompra, purchaseDaCompra } from '../lib/compraMeta.js'
 
 const TOLERANCE_SECONDS = 5 * 60
 
@@ -232,24 +234,33 @@ async function purchasePeloServidor() {
   return String(data?.valor || '').toLowerCase() === 'sim'
 }
 
+// Um Purchase por compradora: só o pedido principal manda, com o valor total da compra (bumps somados).
+// O bump como pedido separado vira só BumpAdicionado (em rastrearCheckoutNaMeta), senão quem leva
+// Acervo + Planilha conta como duas compras na campanha otimizada em compra.
 async function enviarPurchase(event, order) {
   if (event !== 'purchase_approved' || !order?.id) return
   if (order.status && order.status !== 'paid') return
+  if (!ehPrincipal(order)) return
   if (!(await purchasePeloServidor())) return
   if (await alreadyProcessed(`meta_purchase:${order.id}`)) return
-  const produto = order.product || {}
-  const oferta = order.offer || {}
-  await enviarEventosMeta([{
-    event_name: 'Purchase', event_id: String(order.id), event_time: segundos(order.paidAt || order.createdAt), action_source: 'website',
-    event_source_url: order.checkoutUrl || URL_PAGINA, user_data: userDataDoPedido(order),
-    custom_data: {
-      content_name: produto.name || undefined,
-      content_ids: [produto.short_id || produto.id, oferta.short_id || oferta.id].filter(Boolean).map(String),
-      content_type: 'product',
-      value: Number(order.amount) || undefined, currency: 'BRL',
-      order_id: String(order.id), tipo_oferta: order.offer_type || 'main', acervo_variante: varianteDe(order),
-    },
-  }], { supabase })
+  const bumps = await acharBumps(order)
+  await enviarEventosMeta([purchaseDaCompra(order, bumps, { variante: varianteDe(order) })], { supabase })
+}
+
+// Bumps pagos da mesma compra: primeiro pela API da Cakto (os pedidos já existem e estão pagos quando o
+// principal é aprovado); se não houver chave ou a API falhar, pelo que o webhook do bump já gravou em
+// acervo_vendas (ele costuma chegar no mesmo segundo, então espera um pouco por ele).
+async function acharBumps(order) {
+  const daApi = await listarPedidos(filtroDaCompra(order))
+  if (daApi) return bumpsDaCompra(order, daApi)
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const { data } = await supabase.from('acervo_vendas').select('pedido_id, valor, produto, tipo_oferta, status, criado_em, dados')
+      .eq('status', 'paid').neq('tipo_oferta', 'main').eq('dados->>parent_order', order.refId || '')
+    const bumps = (data || []).map(v => ({ id: v.pedido_id, offer_type: v.tipo_oferta, status: v.status, amount: v.valor, createdAt: v.criado_em, product: { name: v.produto } }))
+    if (bumps.length || !order.refId) return bumpsDaCompra(order, bumps)
+    await new Promise(r => setTimeout(r, 1000))
+  }
+  return []
 }
 
 // Etapas do checkout que só a Cakto enxerga viram eventos da Meta pelo servidor,
