@@ -179,25 +179,37 @@ async function metricas({ de, ate }) {
     if (ref.includes('metodoavva.com')) return 'Dentro do site'
     try { return `Outro: ${new URL(ref).hostname.replace(/^www\./, '')}` } catch { return 'Outro' }
   }
+  // Campanha, conjunto e anúncio da Meta chegam como "Nome|id". A linha é agrupada pelo id e mostra o
+  // nome mais recente: renomear o anúncio na Meta não divide a linha nem deixa um "— Cópia" pra trás.
+  const idMeta = (v) => { const i = v.lastIndexOf('|'); return i > 0 && /^\d{6,}$/.test(v.slice(i + 1)) ? v.slice(i + 1) : v }
+  const dim = (nome, vazio) => ({ chave: idMeta(nome) || vazio, nome: nome || vazio })
   const DIMENSOES = {
-    canal: canalDe,
-    origem: (o) => [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_medium), limpo(o.utm_campaign)].filter(Boolean).join(' · '),
-    campanha: (o) => limpo(o.utm_campaign) || '(sem campanha)',
-    conjunto: (o) => limpo(o.utm_medium) || '(sem conjunto)',
-    anuncio: (o) => limpo(o.utm_content) || '(sem anúncio)',
-    posicionamento: (o) => limpo(o.utm_term) || '(sem posicionamento)',
+    canal: (o) => { const c = canalDe(o); return { chave: c, nome: c } },
+    origem: (o) => {
+      const partes = [limpo(o.utm_source) || '(sem origem)', limpo(o.utm_medium), limpo(o.utm_campaign)].filter(Boolean)
+      return { chave: partes.map(idMeta).join(' · '), nome: partes.join(' · ') }
+    },
+    campanha: (o) => dim(limpo(o.utm_campaign), '(sem campanha)'),
+    conjunto: (o) => dim(limpo(o.utm_medium), '(sem conjunto)'),
+    anuncio: (o) => dim(limpo(o.utm_content), '(sem anúncio)'),
+    posicionamento: (o) => dim(limpo(o.utm_term), '(sem posicionamento)'),
   }
-  const agrupar = (chave) => {
+  const agrupar = (dimensao) => {
     const g = {}
+    const linha = (o) => {
+      const { chave, nome } = dimensao(o)
+      const quando = String(o.created_at || o.criado_em || '')
+      g[chave] = g[chave] || { origem: nome, quando, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
+      if (quando > g[chave].quando) { g[chave].origem = nome; g[chave].quando = quando }
+      return g[chave]
+    }
     for (const e of eventos.filter(e => e.tipo === 'page_view')) {
-      const k = chave(e); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
-      g[k].visitas++; g[k].visitantes.add(e.visitante)
+      const l = linha(e); l.visitas++; l.visitantes.add(e.visitante)
     }
     for (const v of aprovadas) {
-      const k = chave(v); g[k] = g[k] || { origem: k, visitas: 0, visitantes: new Set(), vendas: 0, receita: 0 }
-      g[k].vendas++; g[k].receita += Number(v.valor) || 0
+      const l = linha(v); l.vendas++; l.receita += Number(v.valor) || 0
     }
-    return Object.values(g).map(x => ({ ...x, visitantes: x.visitantes.size })).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 60)
+    return Object.values(g).map(({ quando, ...x }) => ({ ...x, visitantes: x.visitantes.size })).sort((a, b) => b.vendas - a.vendas || b.visitas - a.visitas).slice(0, 60)
   }
   const porOrigem = agrupar(DIMENSOES.origem)
   const porDimensao = Object.fromEntries(Object.entries(DIMENSOES).map(([k, f]) => [k, agrupar(f)]))
